@@ -466,58 +466,70 @@
 
         <div class="p-4 space-y-4">
             <div class="grid grid-cols-4 gap-2">
-                <button onclick="setLoginTab('email')" id="login-tab-email" class="tab-active bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
-                    <i class="fas fa-envelope text-lg mb-1"></i>
-                    <span class="text-xs font-bold">By username</span>
+                <button type="button" onclick="setLoginTab('oneclick')" id="login-tab-oneclick" class="tab-active bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
+                    <i class="fas fa-bolt text-lg mb-1"></i><span class="text-xs font-bold">One-click</span>
                 </button>
-                <button onclick="setLoginTab('phone')" id="login-tab-phone" class="bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
-                    <i class="fas fa-mobile-alt text-lg mb-1"></i>
-                    <span class="text-xs font-bold">By phone</span>
+                <button type="button" onclick="setLoginTab('phone')" id="login-tab-phone" class="bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
+                    <i class="fas fa-mobile-alt text-lg mb-1"></i><span class="text-xs font-bold">By phone</span>
                 </button>
-                <button onclick="showNotFoundCard('SMS code login')" class="bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
-                    <i class="fas fa-comment-dots text-lg mb-1"></i>
-                    <span class="text-xs font-bold">By code</span>
+                <button type="button" onclick="setLoginTab('email')" id="login-tab-email" class="bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
+                    <i class="fas fa-envelope text-lg mb-1"></i><span class="text-xs font-bold">By e-mail</span>
                 </button>
-                <button onclick="showNotFoundCard('Socials login')" class="bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
-                    <i class="fas fa-users text-lg mb-1"></i>
-                    <span class="text-xs font-bold">Socials</span>
+                <button type="button" onclick="setLoginTab('socials')" id="login-tab-socials" class="bg-white text-slate-700 border border-blue-200 rounded-lg p-2.5 flex flex-col items-center justify-center shadow-sm">
+                    <i class="fas fa-users text-lg mb-1"></i><span class="text-xs font-bold">Socials</span>
                 </button>
             </div>
 
-            <form onsubmit="handleLogin(event)" class="space-y-3.5 mt-2">
-                <div id="login-error-box" class="hidden bg-rose-50 border border-rose-300 text-rose-700 px-3.5 py-2.5 rounded-lg text-xs font-extrabold flex items-center space-x-2">
-                    <i class="fas fa-exclamation-circle text-sm shrink-0"></i>
-                    <span id="login-error-text">Invalid ID or password. Please use your registered credentials.</span>
-                </div>
+            <div id="login-error-box" class="hidden bg-rose-50 border border-rose-300 text-rose-700 px-3.5 py-2.5 rounded-lg text-xs font-extrabold">
+                <i class="fas fa-exclamation-circle mr-1"></i><span id="login-error-text">Unable to log in. Check your details and try again.</span>
+            </div>
+            <div id="login-auth-message" role="status" aria-live="polite" class="hidden rounded-lg px-3 py-2.5 text-xs font-bold"></div>
 
+            <div id="login-oneclick-box" class="bg-white rounded-lg px-4 py-4 border border-blue-200 shadow-sm space-y-3">
+                <p class="text-sm text-slate-700 font-semibold">Continue instantly as a guest without entering details.</p>
+                <button type="button" onclick="window.loginOneClick()" class="w-full sm-lime-btn text-white font-extrabold py-3.5 rounded-lg shadow-md text-base uppercase tracking-wider">
+                    <i class="fas fa-bolt mr-2"></i>ONE-CLICK LOGIN
+                </button>
+                <p class="text-[11px] text-slate-500">Guest access is tied to this browser session. Sign out or changing devices may mean you cannot recover the guest account.</p>
+            </div>
+
+            <div id="login-phone-box" class="hidden bg-white rounded-lg px-4 py-3 border border-blue-200 shadow-sm space-y-2">
+                <label class="block text-xs text-[#144374] font-bold">Phone number*</label>
+                <input type="tel" id="login-phone" autocomplete="tel" placeholder="+94 7X XXX XXXX" class="w-full text-base text-slate-800 outline-none mt-0.5">
+                <button type="button" id="login-send-phone-code" onclick="window.sendLoginPhoneCode()" class="w-full rounded-lg bg-[#144374] text-white font-bold py-2.5">Send SMS verification code</button>
+                <div id="login-phone-otp-box" class="hidden space-y-2">
+                    <label class="block text-xs text-[#144374] font-bold">SMS verification code*</label>
+                    <input type="text" id="login-phone-otp" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter 6-digit code" class="w-full text-base text-slate-800 outline-none">
+                    <button type="button" onclick="window.verifyLoginPhoneCode()" class="w-full rounded-lg bg-[#144374] text-white font-bold py-2.5">Verify and log in</button>
+                </div>
+                <div id="login-recaptcha-container"></div>
+            </div>
+
+            <form id="login-email-form" onsubmit="window.handleLogin(event)" class="hidden space-y-3.5 mt-2">
                 <div class="bg-white rounded-lg px-4 py-3.5 border border-blue-200 shadow-sm">
-                    <input type="text" id="login-id" required oninput="clearLoginError()" placeholder="Username, E-mail or ID*" class="w-full text-base text-slate-800 outline-none">
+                    <input type="email" id="login-id" required autocomplete="username" oninput="clearLoginError()" placeholder="E-mail address*" class="w-full text-base text-slate-800 outline-none">
                 </div>
-
                 <div class="bg-white rounded-lg px-4 py-3.5 border border-blue-200 shadow-sm flex items-center">
-                    <input type="password" id="login-pass" required oninput="clearLoginError()" placeholder="Password*" class="w-full text-base text-slate-800 outline-none">
-                    <button type="button" onclick="togglePassword()" class="text-slate-400 hover:text-slate-600 ml-2 text-base">
-                        <i id="pass-eye" class="fas fa-eye-slash"></i>
-                    </button>
+                    <input type="password" id="login-pass" required autocomplete="current-password" oninput="clearLoginError()" placeholder="Password*" class="w-full text-base text-slate-800 outline-none">
+                    <button type="button" onclick="togglePassword()" class="text-slate-400 hover:text-slate-600 ml-2 text-base"><i id="pass-eye" class="fas fa-eye-slash"></i></button>
                 </div>
-
                 <div class="flex items-center space-x-2 px-1">
                     <input type="checkbox" id="remember-me" checked class="w-4 h-4 accent-[#144374] rounded">
                     <label for="remember-me" class="text-sm text-slate-600 font-medium">Remember me</label>
                 </div>
-
-                <button type="submit" class="w-full sm-lime-btn text-white font-extrabold py-3.5 rounded-lg shadow-md text-base uppercase tracking-wider transition active:scale-[0.99]">
-                    LOG IN
-                </button>
-
+                <button type="submit" class="w-full sm-lime-btn text-white font-extrabold py-3.5 rounded-lg shadow-md text-base uppercase tracking-wider">LOG IN</button>
                 <div class="text-center space-y-3 pt-2">
-                    <a href="#" onclick="event.preventDefault(); showNotFoundCard('Password recovery');" class="block text-sm text-[#144374] font-bold underline">Forgot your password?</a>
-                    <p class="text-sm text-slate-600">
-                        Don't have an account? 
-                        <button type="button" onclick="navigateTo('register')" class="text-[#144374] font-extrabold underline">Register</button>
-                    </p>
+                    <a href="#" onclick="event.preventDefault(); window.sendPasswordReset()" class="block text-sm text-[#144374] font-bold underline">Forgot your password?</a>
                 </div>
             </form>
+
+            <div id="login-socials-box" class="hidden bg-white rounded-lg px-4 py-3 border border-blue-200 shadow-sm space-y-2">
+                <p class="text-xs text-[#144374] font-bold">Continue with a social account</p>
+                <button type="button" onclick="window.loginWithGoogle()" class="w-full border border-slate-300 rounded-lg py-3 font-bold text-slate-700"><i class="fab fa-google mr-2"></i>Continue with Google</button>
+                <button type="button" onclick="window.loginWithFacebook()" class="w-full bg-[#1877F2] rounded-lg py-3 font-bold text-white"><i class="fab fa-facebook-f mr-2"></i>Continue with Facebook</button>
+            </div>
+
+            <p class="text-center text-sm text-slate-600">Don't have an account? <button type="button" onclick="navigateTo('register')" class="text-[#144374] font-extrabold underline">Register</button></p>
         </div>
     </section>
 
@@ -3348,11 +3360,18 @@
         }
 
         function setLoginTab(tab) {
-            ['email', 'phone'].forEach(t => {
-                document.getElementById('login-tab-' + t).classList.remove('tab-active');
+            window.currentLoginTab = tab;
+            ['oneclick', 'phone', 'email', 'socials'].forEach(t => {
+                const button = document.getElementById('login-tab-' + t);
+                if (button) button.classList.toggle('tab-active', t === tab);
             });
-            document.getElementById('login-tab-' + tab).classList.add('tab-active');
+            document.getElementById('login-oneclick-box')?.classList.toggle('hidden', tab !== 'oneclick');
+            document.getElementById('login-phone-box')?.classList.toggle('hidden', tab !== 'phone');
+            document.getElementById('login-email-form')?.classList.toggle('hidden', tab !== 'email');
+            document.getElementById('login-socials-box')?.classList.toggle('hidden', tab !== 'socials');
             clearLoginError();
+            const message = document.getElementById('login-auth-message');
+            if (message) message.classList.add('hidden');
         }
 
         function clearLoginError() {
@@ -5111,6 +5130,7 @@
       const auth = getAuth(firebaseApp);
       window.smbetFirebaseAuth = auth;
       await setPersistence(auth, browserLocalPersistence);
+      window.currentLoginTab = 'oneclick';
 
       let phoneConfirmation = null;
       let recaptchaVerifier = null;
@@ -5277,28 +5297,125 @@
         }
       });
 
+      function showLoginAuthMessage(message, isError = true) {
+        const box = document.getElementById('login-auth-message');
+        if (!box) return;
+        box.textContent = message;
+        box.className = 'rounded-lg px-3 py-2.5 text-xs font-bold ' +
+          (isError ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200');
+        box.classList.remove('hidden');
+      }
+
+      function enterAfterLogin(user) {
+        const profileId = getPublicProfileId(user.uid);
+        const account = {
+          uid: user.uid, id: profileId, profileId,
+          email: user.email || '', phone: user.phoneNumber || '',
+          displayName: user.displayName || '', balance: 0,
+          authProvider: user.isAnonymous ? 'oneclick' : (user.providerData?.[0]?.providerId || 'firebase')
+        };
+        localStorage.setItem('smbet_gw_user', JSON.stringify(account));
+        window.setCurrentUserFromFirebase?.(account);
+        authFlowInProgress = false;
+        window.enterApp?.(account, true);
+      }
+
+      window.loginOneClick = async function () {
+        if (authFlowInProgress) return;
+        authFlowInProgress = true;
+        try {
+          // If a guest is already signed in on this browser, resume that same guest account.
+          const existing = auth.currentUser;
+          if (existing && existing.isAnonymous) {
+            enterAfterLogin(existing);
+            return;
+          }
+          const result = await signInAnonymously(auth);
+          enterAfterLogin(result.user);
+        } catch (error) {
+          authFlowInProgress = false;
+          showLoginAuthMessage(friendlyAuthError(error));
+        }
+      };
+
       window.handleLogin = async function (event) {
         event.preventDefault();
-        const email = document.getElementById('login-id')?.value.trim() || '';
-        const password = document.getElementById('login-pass')?.value || '';
+        if (authFlowInProgress) return;
+        authFlowInProgress = true;
         try {
+          const email = document.getElementById('login-id')?.value.trim() || '';
+          const password = document.getElementById('login-pass')?.value || '';
+          if (!email.includes('@')) throw new Error('Please log in with the email address used when registering. Profile ID or username login needs a secure server-side account lookup.');
+          const remember = document.getElementById('remember-me')?.checked;
+          await setPersistence(auth, remember ? browserLocalPersistence : (await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js')).browserSessionPersistence);
           const result = await signInWithEmailAndPassword(auth, email, password);
-          const profileId = getPublicProfileId(result.user.uid);
-          const account = {
-            uid: result.user.uid, id: profileId, profileId: profileId,
-            email: result.user.email || '', phone: result.user.phoneNumber || '',
-            displayName: result.user.displayName || '', balance: 0,
-            authProvider: result.user.providerData?.[0]?.providerId || 'password'
-          };
-          localStorage.setItem('smbet_gw_user', JSON.stringify(account));
-          window.setCurrentUserFromFirebase?.(account);
-          window.enterApp?.(account, true);
+          enterAfterLogin(result.user);
         } catch (error) {
+          authFlowInProgress = false;
           const box = document.getElementById('login-error-box');
           const msg = document.getElementById('login-error-text');
           if (msg) msg.textContent = friendlyAuthError(error);
           if (box) box.classList.remove('hidden');
         }
+      };
+
+      let loginPhoneConfirmation = null;
+      let loginRecaptchaVerifier = null;
+      window.sendLoginPhoneCode = async function () {
+        try {
+          const phone = document.getElementById('login-phone')?.value.trim() || '';
+          if (!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error('Enter the phone number with country code, e.g. +94771234567.');
+          if (loginRecaptchaVerifier) {
+            try { await loginRecaptchaVerifier.clear(); } catch (_) {}
+            loginRecaptchaVerifier = null;
+          }
+          loginRecaptchaVerifier = new RecaptchaVerifier(auth, 'login-recaptcha-container', { size: 'normal' });
+          loginPhoneConfirmation = await signInWithPhoneNumber(auth, phone, loginRecaptchaVerifier);
+          document.getElementById('login-phone-otp-box')?.classList.remove('hidden');
+          document.getElementById('login-send-phone-code')?.classList.add('hidden');
+          showLoginAuthMessage('SMS sent. Enter the 6-digit verification code.', false);
+        } catch (error) {
+          if (loginRecaptchaVerifier) { try { await loginRecaptchaVerifier.clear(); } catch (_) {} loginRecaptchaVerifier = null; }
+          showLoginAuthMessage(friendlyAuthError(error));
+        }
+      };
+
+      window.verifyLoginPhoneCode = async function () {
+        if (authFlowInProgress) return;
+        try {
+          const code = document.getElementById('login-phone-otp')?.value.trim() || '';
+          if (!loginPhoneConfirmation || !/^\d{6}$/.test(code)) throw new Error('Enter the 6-digit SMS code first.');
+          authFlowInProgress = true;
+          const result = await loginPhoneConfirmation.confirm(code);
+          loginPhoneConfirmation = null;
+          enterAfterLogin(result.user);
+        } catch (error) {
+          authFlowInProgress = false;
+          showLoginAuthMessage(friendlyAuthError(error));
+        }
+      };
+
+      window.loginWithGoogle = async function () {
+        if (authFlowInProgress) return;
+        authFlowInProgress = true;
+        try { const result = await signInWithPopup(auth, new GoogleAuthProvider()); enterAfterLogin(result.user); }
+        catch (error) { authFlowInProgress = false; showLoginAuthMessage(friendlyAuthError(error)); }
+      };
+      window.loginWithFacebook = async function () {
+        if (authFlowInProgress) return;
+        authFlowInProgress = true;
+        try { const result = await signInWithPopup(auth, new FacebookAuthProvider()); enterAfterLogin(result.user); }
+        catch (error) { authFlowInProgress = false; showLoginAuthMessage(friendlyAuthError(error)); }
+      };
+
+      window.sendPasswordReset = async function () {
+        const email = document.getElementById('login-id')?.value.trim() || '';
+        if (!email.includes('@')) { showLoginAuthMessage('Enter your registered email address first.'); return; }
+        try {
+          const { sendPasswordResetEmail } = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js');
+          await sendPasswordResetEmail(auth, email);
+          showLoginAuthMessage('Password reset email sent. Check your inbox.', false);
+        } catch (error) { showLoginAuthMessage(friendlyAuthError(error)); }
       };
 
       window.logoutFirebase = async function () {
