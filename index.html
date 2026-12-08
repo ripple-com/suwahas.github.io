@@ -2548,7 +2548,7 @@
                 <hr class="border-blue-200/70">
                 <div class="flex justify-between items-center space-x-2">
                     <div class="min-w-0">
-                        <span class="text-[11px] text-[#144374] font-semibold block">Account UID</span>
+                        <span class="text-[11px] text-[#144374] font-semibold block">Firebase UID</span>
                         <span id="modal-password" class="text-xs font-bold text-[#0b223d] select-all">Firebase account</span>
                     </div>
                     <button type="button" onclick="copyText('modal-password', this)" class="text-xs bg-white px-3 py-1.5 rounded border border-blue-200 shadow-sm text-[#144374] font-bold shrink-0">
@@ -5098,13 +5098,13 @@
       } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
       const firebaseConfig = {
-        apiKey: "AIzaSyBTPjRX4SkyJ4N-h3m6qFi5kV9ea6D0sbI",
-        authDomain: "online-business-5cdcf.firebaseapp.com",
-        projectId: "online-business-5cdcf",
-        storageBucket: "online-business-5cdcf.firebasestorage.app",
-        messagingSenderId: "542710149887",
-        appId: "1:542710149887:web:13e6347913e392f04792ca",
-        measurementId: "G-342WCYQ0SD"
+        apiKey: "AIzaSyCBRgFWPwZuxR4IT1rWciEyz4aZ-8CeE6E",
+        authDomain: "luckybet-ce14b.firebaseapp.com",
+        projectId: "luckybet-ce14b",
+        storageBucket: "luckybet-ce14b.firebasestorage.app",
+        messagingSenderId: "196934113642",
+        appId: "1:196934113642:web:0013306a4a6e3a0e622d13",
+        measurementId: "G-9F4ETC064M"
       };
 
       const firebaseApp = initializeApp(firebaseConfig);
@@ -5145,10 +5145,24 @@
         return messages[code] || error?.message || 'Something went wrong. Please try again.';
       }
 
+      // Create a stable 10-digit public Profile ID from the Firebase UID.
+      // The Firebase UID remains the private/internal authentication identifier.
+      function getPublicProfileId(uid) {
+        let hash = 14695981039346656037n;
+        for (let i = 0; i < uid.length; i++) {
+          hash ^= BigInt(uid.charCodeAt(i));
+          hash = BigInt.asUintN(64, hash * 1099511628211n);
+        }
+        const numeric = 1000000000n + (hash % 9000000000n);
+        return numeric.toString();
+      }
+
       function finishSignIn(user) {
+        const profileId = getPublicProfileId(user.uid);
         const account = {
           uid: user.uid,
-          id: user.uid,
+          id: profileId,
+          profileId: profileId,
           email: user.email || '',
           phone: user.phoneNumber || '',
           displayName: user.displayName || '',
@@ -5162,8 +5176,8 @@
         window.setCurrentUserFromFirebase?.(account);
         const idEl = document.getElementById('modal-username');
         const passEl = document.getElementById('modal-password');
-        if (idEl) idEl.textContent = user.uid;
-        if (passEl) passEl.textContent = 'Firebase authenticated';
+        if (idEl) idEl.textContent = profileId;
+        if (passEl) passEl.textContent = user.uid;
         const success = document.getElementById('success-modal');
         if (success) success.classList.remove('hidden');
         authFlowInProgress = false;
@@ -5249,8 +5263,9 @@
       onAuthStateChanged(auth, user => {
         // Do not race the registration success screen while a user is signing up.
         if (!user || authFlowInProgress) return;
+        const profileId = getPublicProfileId(user.uid);
         const account = {
-          uid: user.uid, id: user.uid,
+          uid: user.uid, id: profileId, profileId: profileId,
           email: user.email || '', phone: user.phoneNumber || '',
           displayName: user.displayName || '', balance: 0,
           authProvider: user.isAnonymous ? 'oneclick' : (user.providerData?.[0]?.providerId || 'firebase')
@@ -5268,8 +5283,9 @@
         const password = document.getElementById('login-pass')?.value || '';
         try {
           const result = await signInWithEmailAndPassword(auth, email, password);
+          const profileId = getPublicProfileId(result.user.uid);
           const account = {
-            uid: result.user.uid, id: result.user.uid,
+            uid: result.user.uid, id: profileId, profileId: profileId,
             email: result.user.email || '', phone: result.user.phoneNumber || '',
             displayName: result.user.displayName || '', balance: 0,
             authProvider: result.user.providerData?.[0]?.providerId || 'password'
