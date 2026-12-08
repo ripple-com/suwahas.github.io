@@ -2563,9 +2563,7 @@
                         <span class="text-[11px] text-[#144374] font-semibold block">Firebase UID</span>
                         <span id="modal-password" class="text-xs font-bold text-[#0b223d] select-all">Firebase account</span>
                     </div>
-                    <button type="button" onclick="copyText('modal-password', this)" class="text-xs bg-white px-3 py-1.5 rounded border border-blue-200 shadow-sm text-[#144374] font-bold shrink-0">
-                        <i class="far fa-copy mr-1"></i><span>Copy</span>
-                    </button>
+
                 </div>
             </div>
             <button onclick="enterAppFromModal()" class="w-full sm-lime-btn text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm uppercase tracking-wider">ENTER SMBET APP NOW <i class="fas fa-arrow-right ml-1"></i></button>
@@ -3044,7 +3042,7 @@
 
         function loadSecurityData() {
             const defaults = {
-                password30: true,
+                password30: false,
                 question: false,
                 twofa: false,
                 phoneLinked: false,
@@ -3116,10 +3114,7 @@
 
         function completeSecurityItem(key) {
             if (!currentUser) return;
-            const sec = loadSecurityData();
-            sec[key] = true;
-            saveSecurityData(sec);
-            renderSecurityUI();
+            showNotFoundCard('මෙම ආරක්ෂක පහසුකම server-side verification සමඟ සම්බන්ධ කර නැත.');
         }
 
         function openLinkPhoneModal() {
@@ -3142,7 +3137,7 @@
 
             const sec = loadSecurityData();
             sec.phoneNumber = phoneVal;
-            sec.phoneLinked = true;
+            sec.phoneLinked = false; // A typed number is not a verified phone link.
             saveSecurityData(sec);
 
             const profile = loadProfileData();
@@ -3192,7 +3187,7 @@
             }
             const profile = loadProfileData();
             document.getElementById('prof-account-id').innerText = currentUser.id;
-            document.getElementById('prof-password-masked').innerText = '•'.repeat((currentUser.password || '12345678').length);
+            document.getElementById('prof-password-masked').innerText = 'Not displayed for security';
             document.getElementById('prof-reg-date').innerText = profile.regDate || '08/12/2026';
             document.getElementById('prof-country').innerText = profile.country || 'Sri Lanka';
 
@@ -5140,11 +5135,11 @@
       const db = getFirestore(firebaseApp);
       window.smbetFirebaseAuth = auth;
 
-      // Shared wallet bridge: indexd.html credits players/{10-digit Profile ID}.
-      // Create that same player record at registration/login and listen for agent deposits.
+      // Read-only wallet bridge. Only trusted server code may create player documents
+      // or change balances. Firestore rules must deny client writes to wallet fields.
       let playerWalletUnsubscribe = null;
       window.connectPlayerWallet = async function (account) {
-        if (!account?.id) return;
+        if (!account?.id || !account?.uid) return;
         if (playerWalletUnsubscribe) {
           playerWalletUnsubscribe();
           playerWalletUnsubscribe = null;
@@ -5152,28 +5147,20 @@
         const playerRef = doc(db, 'players', String(account.id));
         try {
           const existing = await getDoc(playerRef);
-          if (!existing.exists()) {
-            await setDoc(playerRef, {
-              profileId: String(account.id),
-              uid: account.uid || '',
-              registered: true,
-              balance: Number(account.balance) || 0,
-              createdAt: serverTimestamp()
-            });
-          } else if (existing.data()?.registered !== true) {
-            await updateDoc(playerRef, { registered: true, uid: account.uid || '' });
+          if (!existing.exists() || existing.data()?.uid !== account.uid || existing.data()?.registered !== true) {
+            throw new Error('Player wallet is not provisioned by the trusted server.');
           }
           playerWalletUnsubscribe = onSnapshot(playerRef, snap => {
-            if (!snap.exists()) return;
+            if (!snap.exists() || snap.data()?.uid !== account.uid || snap.data()?.registered !== true) return;
             const remoteBalance = Number(snap.data()?.balance);
-            if (!Number.isFinite(remoteBalance)) return;
+            if (!Number.isFinite(remoteBalance) || remoteBalance < 0) return;
             window.applyRemotePlayerBalance?.(remoteBalance, String(account.id));
           }, error => console.error('Player wallet sync error:', error));
         } catch (error) {
           console.error('Could not connect player wallet:', error);
           const box = document.getElementById('reg-auth-message');
           if (box) {
-            box.textContent = 'Wallet connection failed. Please refresh and sign in again.';
+            box.textContent = 'Wallet එක server එකෙන් verify කර නැත. Manager අමතන්න.';
             box.classList.remove('hidden');
           }
         }
@@ -5247,7 +5234,7 @@
         const idEl = document.getElementById('modal-username');
         const passEl = document.getElementById('modal-password');
         if (idEl) idEl.textContent = profileId;
-        if (passEl) passEl.textContent = user.uid;
+        if (passEl) passEl.textContent = 'Password is private — use your selected sign-in method';
         const success = document.getElementById('success-modal');
         if (success) success.classList.remove('hidden');
         authFlowInProgress = false;
