@@ -490,7 +490,8 @@
                 <button type="button" onclick="window.loginOneClick()" class="w-full sm-lime-btn text-white font-extrabold py-3.5 rounded-lg shadow-md text-base uppercase tracking-wider">
                     <i class="fas fa-bolt mr-2"></i>ONE-CLICK LOGIN
                 </button>
-                <p class="text-[11px] text-slate-500">Guest access is tied to this browser session. Sign out or changing devices may mean you cannot recover the guest account.</p>
+                <p class="text-[11px] text-slate-500">Guest accounts are device-bound unless linked to a verified email or phone. Link a recovery method before changing devices.</p>
+                <button type="button" onclick="window.linkGuestWithEmail?.()" class="w-full border border-blue-200 text-[#144374] font-bold py-2.5 rounded-lg text-sm">Link guest account to email + password</button>
             </div>
 
             <div id="login-phone-box" class="hidden bg-white rounded-lg px-4 py-3 border border-blue-200 shadow-sm space-y-2">
@@ -2545,7 +2546,7 @@
             <div class="w-14 h-14 bg-blue-100 text-[#144374] rounded-full flex items-center justify-center mx-auto text-2xl"><i class="fas fa-check"></i></div>
             <div>
                 <h3 class="text-lg font-extrabold text-slate-800">Registration Successful!</h3>
-                <p class="text-xs text-slate-500 mt-1">Your account has been authenticated successfully.</p>
+                <p class="text-xs text-slate-500 mt-1">Your account has been authenticated successfully. Save your Profile ID; it is not your password.</p>
             </div>
             <div class="bg-blue-50/70 rounded-xl p-3.5 space-y-2.5 text-left border border-blue-200">
                 <div class="flex justify-between items-center space-x-2">
@@ -2558,12 +2559,9 @@
                     </button>
                 </div>
                 <hr class="border-blue-200/70">
-                <div class="flex justify-between items-center space-x-2">
-                    <div class="min-w-0">
-                        <span class="text-[11px] text-[#144374] font-semibold block">Firebase UID</span>
-                        <span id="modal-password" class="text-xs font-bold text-[#0b223d] select-all">Firebase account</span>
-                    </div>
-
+                <div class="text-left">
+                    <span class="text-[11px] text-[#144374] font-semibold block">Sign-in method / recovery</span>
+                    <span id="modal-auth-method" class="text-xs font-bold text-[#0b223d]">Use your registered password or sign-in provider.</span>
                 </div>
             </div>
             <button onclick="enterAppFromModal()" class="w-full sm-lime-btn text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm uppercase tracking-wider">ENTER SMBET APP NOW <i class="fas fa-arrow-right ml-1"></i></button>
@@ -3035,117 +3033,96 @@
             document.getElementById('withdraw-code-modal').classList.add('hidden');
         }
 
-        // ==================== SECURITY SCREEN & LINK PHONE ====================
-        function getSecurityStorageKey() {
-            return currentUser ? `smbet_security_${currentUser.id}` : 'smbet_security_guest';
-        }
-
+        // Security status comes from Firebase Authentication, not browser storage.
         function loadSecurityData() {
-            const defaults = {
-                password30: false,
-                question: false,
-                twofa: false,
-                phoneLinked: false,
-                phoneNumber: '',
-                emailLogin: false
+            const user = window.smbetFirebaseAuth?.currentUser;
+            const providers = user?.providerData || [];
+            return {
+                password30: false, question: false,
+                twofa: !!(user && !user.isAnonymous && user.multiFactor?.enrolledFactors?.length),
+                phoneLinked: !!user?.phoneNumber, phoneNumber: user?.phoneNumber || '',
+                emailLogin: !!user?.email && providers.some(p => p.providerId === 'password')
             };
-            return { ...defaults, ...(JSON.parse(localStorage.getItem(getSecurityStorageKey())) || {}) };
         }
-
-        function saveSecurityData(data) {
-            localStorage.setItem(getSecurityStorageKey(), JSON.stringify(data));
-        }
-
         function setSecurityRowBadge(key, completed, extraLabel = '') {
             const el = document.getElementById('sec-status-' + key);
             if (!el) return;
             if (completed) {
                 el.className = 'text-xs font-extrabold text-emerald-600 flex items-center space-x-1 shrink-0';
-                el.innerHTML = `<span>${extraLabel || 'Completed'}</span><i class="far fa-check-circle text-sm"></i>`;
+                el.innerHTML = `<span>${extraLabel || 'Verified'}</span><i class="far fa-check-circle text-sm"></i>`;
             } else {
                 el.className = 'text-xs font-extrabold text-rose-500 flex items-center space-x-1 shrink-0';
-                el.innerHTML = `<i class="fas fa-exclamation-circle text-sm"></i>`;
+                el.innerHTML = '<i class="fas fa-exclamation-circle text-sm"></i>';
             }
         }
-
         function renderSecurityUI() {
             const sec = loadSecurityData();
             const keys = ['password30', 'question', 'twofa', 'phoneLinked', 'emailLogin'];
-            const completedCount = keys.reduce((acc, k) => acc + (sec[k] ? 1 : 0), 0);
-
-            setSecurityRowBadge('password30', sec.password30, 'Completed');
-            setSecurityRowBadge('question', sec.question, 'Completed');
-            setSecurityRowBadge('twofa', sec.twofa, 'Completed');
-            setSecurityRowBadge('phone', sec.phoneLinked, 'Linked');
-            setSecurityRowBadge('emailLogin', sec.emailLogin, 'Completed');
-
+            const completedCount = keys.reduce((n, k) => n + (sec[k] ? 1 : 0), 0);
+            setSecurityRowBadge('password30', sec.password30);
+            setSecurityRowBadge('question', sec.question);
+            setSecurityRowBadge('twofa', sec.twofa, 'Enabled');
+            setSecurityRowBadge('phone', sec.phoneLinked, 'Verified');
+            setSecurityRowBadge('emailLogin', sec.emailLogin, 'Enabled');
             const phoneSub = document.getElementById('sec-linked-phone-sub');
             if (phoneSub) {
-                if (sec.phoneLinked && sec.phoneNumber) {
-                    phoneSub.innerText = `Linked: ${sec.phoneNumber}`;
-                    phoneSub.classList.remove('hidden');
-                } else {
-                    phoneSub.classList.add('hidden');
-                }
+                if (sec.phoneLinked) { phoneSub.innerText = `Verified: ${sec.phoneNumber}`; phoneSub.classList.remove('hidden'); }
+                else phoneSub.classList.add('hidden');
             }
-
-            const scoreText = document.getElementById('sec-score-text');
-            if (scoreText) scoreText.innerText = `${completedCount}/5`;
-
-            const menuScore = document.getElementById('menu-security-score');
-            if (menuScore) menuScore.innerText = `${completedCount}/5`;
-
+            const score = document.getElementById('sec-score-text'); if (score) score.innerText = `${completedCount}/5`;
+            const menu = document.getElementById('menu-security-score'); if (menu) menu.innerText = `${completedCount}/5`;
             const circle = document.getElementById('sec-progress-circle');
-            if (circle) {
-                const circumference = 2 * Math.PI * 26;
-                const ratio = completedCount / 5;
-                circle.setAttribute('stroke-dashoffset', (circumference * (1 - ratio)).toFixed(2));
-            }
+            if (circle) { const c = 2 * Math.PI * 26; circle.setAttribute('stroke-dashoffset', (c * (1 - completedCount / 5)).toFixed(2)); }
         }
-
         function openSecurityScreen() {
-            if (!currentUser) {
-                showNotFoundCard('Security');
-                return;
-            }
+            if (!currentUser) { showNotFoundCard('Security'); return; }
+            renderSecurityUI(); navigateTo('security');
+        }
+        async function completeSecurityItem(key) {
+            const user = window.smbetFirebaseAuth?.currentUser;
+            if (!user) return;
+            try {
+                if (key === 'password30') {
+                    if (!user.email) throw new Error('Password login account එකක් අවශ්‍යයි. Guest/social accounts සඳහා account provider අනුව recovery කරන්න.');
+                    const currentPassword = prompt('Current password:');
+                    if (!currentPassword) return;
+                    const newPassword = prompt('New password (at least 6 characters):');
+                    if (!newPassword || newPassword.length < 6) throw new Error('New password must contain at least 6 characters.');
+                    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, currentPassword));
+                    await updatePassword(user, newPassword);
+                    alert('Firebase password updated successfully.');
+                } else if (key === 'twofa') {
+                    if (user.isAnonymous) throw new Error('2FA සක්‍රීය කිරීමට පෙර guest account එක email/phone එකකට link කරන්න.');
+                    const phoneNumber = prompt('Enter phone number with country code (e.g. +94771234567):');
+                    if (!phoneNumber || !/^\+[1-9]\d{7,14}$/.test(phoneNumber)) throw new Error('Valid international phone number required.');
+                    const session = await multiFactor(user).getSession();
+                    const verifier = new RecaptchaVerifier(auth, 'security-recaptcha', { size: 'invisible' });
+                    try {
+                        const provider = new PhoneAuthProvider(auth);
+                        const verificationId = await provider.verifyPhoneNumber({ phoneNumber, session }, verifier);
+                        const code = prompt('Enter the SMS verification code:');
+                        if (!code || !/^\d{6}$/.test(code)) throw new Error('Valid 6-digit SMS code required.');
+                        const credential = PhoneAuthProvider.credential(verificationId, code);
+                        const assertion = PhoneMultiFactorGenerator.assertion(credential);
+                        await multiFactor(user).enroll(assertion, 'Phone number');
+                        alert('Firebase multi-factor authentication enabled.');
+                    } finally { await verifier.clear(); }
+                } else {
+                    alert('මෙම item එක Firebase authentication factor එකක් නොවන නිසා complete ලෙස සලකන්නේ නැහැ.');
+                }
+            } catch (error) { alert(error.message || 'Security update failed.'); }
             renderSecurityUI();
-            navigateTo('security');
         }
-
-        function completeSecurityItem(key) {
-            if (!currentUser) return;
-            showNotFoundCard('මෙම ආරක්ෂක පහසුකම server-side verification සමඟ සම්බන්ධ කර නැත.');
-        }
-
         function openLinkPhoneModal() {
             if (!currentUser) return;
-            const sec = loadSecurityData();
-            const profile = loadProfileData();
-            document.getElementById('link-phone-input').value = sec.phoneNumber || profile.phone || currentUser.phone || '';
+            document.getElementById('link-phone-input').value = currentUser.phone || '';
             document.getElementById('link-phone-modal').classList.remove('hidden');
         }
-
-        function closeLinkPhoneModal() {
-            document.getElementById('link-phone-modal').classList.add('hidden');
-        }
-
+        function closeLinkPhoneModal() { document.getElementById('link-phone-modal').classList.add('hidden'); }
         function saveLinkedPhone(e) {
             e.preventDefault();
-            if (!currentUser) return;
-            const phoneVal = document.getElementById('link-phone-input').value.trim();
-            if (!phoneVal) return;
-
-            const sec = loadSecurityData();
-            sec.phoneNumber = phoneVal;
-            sec.phoneLinked = false; // A typed number is not a verified phone link.
-            saveSecurityData(sec);
-
-            const profile = loadProfileData();
-            profile.phone = phoneVal;
-            localStorage.setItem(getProfileStorageKey(), JSON.stringify(profile));
-
-            closeLinkPhoneModal();
-            renderSecurityUI();
+            alert('අංකයක් ඇතුළත් කිරීම පමණක් phone verification නොවේ. Firebase Authentication වෙතින් OTP verify කර credential එක link කළ පසුව පමණක් මෙය Verified වේ.');
+            closeLinkPhoneModal(); renderSecurityUI();
         }
 
         // ==================== PERSONAL PROFILE & MENU IDENTITY ====================
@@ -3187,7 +3164,7 @@
             }
             const profile = loadProfileData();
             document.getElementById('prof-account-id').innerText = currentUser.id;
-            document.getElementById('prof-password-masked').innerText = 'Not displayed for security';
+            document.getElementById('prof-password-masked').innerText = '•'.repeat((currentUser.password || '12345678').length);
             document.getElementById('prof-reg-date').innerText = profile.regDate || '08/12/2026';
             document.getElementById('prof-country').innerText = profile.country || 'Sri Lanka';
 
@@ -5107,6 +5084,8 @@
         }
     </script>
 
+    <div id="security-recaptcha"></div>
+
     <script type="module">
       import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
       import {
@@ -5117,7 +5096,7 @@
         updateProfile, signOut
       } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
       import {
-        getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, serverTimestamp
+        getFirestore, doc, getDoc, getDocs, setDoc, updateDoc, onSnapshot, serverTimestamp, runTransaction, collection, query, where, limit
       } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
       const firebaseConfig = {
@@ -5135,11 +5114,11 @@
       const db = getFirestore(firebaseApp);
       window.smbetFirebaseAuth = auth;
 
-      // Read-only wallet bridge. Only trusted server code may create player documents
-      // or change balances. Firestore rules must deny client writes to wallet fields.
+      // Shared wallet bridge: indexd.html credits players/{10-digit Profile ID}.
+      // Create that same player record at registration/login and listen for agent deposits.
       let playerWalletUnsubscribe = null;
       window.connectPlayerWallet = async function (account) {
-        if (!account?.id || !account?.uid) return;
+        if (!account?.id) return;
         if (playerWalletUnsubscribe) {
           playerWalletUnsubscribe();
           playerWalletUnsubscribe = null;
@@ -5147,20 +5126,28 @@
         const playerRef = doc(db, 'players', String(account.id));
         try {
           const existing = await getDoc(playerRef);
-          if (!existing.exists() || existing.data()?.uid !== account.uid || existing.data()?.registered !== true) {
-            throw new Error('Player wallet is not provisioned by the trusted server.');
+          if (!existing.exists()) {
+            await setDoc(playerRef, {
+              profileId: String(account.id),
+              uid: account.uid || '',
+              registered: true,
+              balance: Number(account.balance) || 0,
+              createdAt: serverTimestamp()
+            });
+          } else if (existing.data()?.registered !== true) {
+            await updateDoc(playerRef, { registered: true, uid: account.uid || '' });
           }
           playerWalletUnsubscribe = onSnapshot(playerRef, snap => {
-            if (!snap.exists() || snap.data()?.uid !== account.uid || snap.data()?.registered !== true) return;
+            if (!snap.exists()) return;
             const remoteBalance = Number(snap.data()?.balance);
-            if (!Number.isFinite(remoteBalance) || remoteBalance < 0) return;
+            if (!Number.isFinite(remoteBalance)) return;
             window.applyRemotePlayerBalance?.(remoteBalance, String(account.id));
           }, error => console.error('Player wallet sync error:', error));
         } catch (error) {
           console.error('Could not connect player wallet:', error);
           const box = document.getElementById('reg-auth-message');
           if (box) {
-            box.textContent = 'Wallet එක server එකෙන් verify කර නැත. Manager අමතන්න.';
+            box.textContent = 'Wallet connection failed. Please refresh and sign in again.';
             box.classList.remove('hidden');
           }
         }
@@ -5201,20 +5188,47 @@
         return messages[code] || error?.message || 'Something went wrong. Please try again.';
       }
 
-      // Create a stable 10-digit public Profile ID from the Firebase UID.
-      // The Firebase UID remains the private/internal authentication identifier.
-      function getPublicProfileId(uid) {
-        let hash = 14695981039346656037n;
-        for (let i = 0; i < uid.length; i++) {
-          hash ^= BigInt(uid.charCodeAt(i));
-          hash = BigInt.asUintN(64, hash * 1099511628211n);
+      // Unique 10-digit Profile ID allocation. A Firestore transaction reserves
+      // the ID and stores a UID->Profile ID mapping, so IDs remain stable on all devices.
+      async function getPublicProfileId(uid) {
+        const mappingRef = doc(db, 'userProfiles', uid);
+        const mapped = await getDoc(mappingRef);
+        if (mapped.exists()) {
+          const id = String(mapped.data()?.profileId || '');
+          if (/^\d{10}$/.test(id)) return id;
+          throw new Error('Invalid Profile ID mapping. Contact support.');
         }
-        const numeric = 1000000000n + (hash % 9000000000n);
-        return numeric.toString();
+        // Migrate accounts created by the previous UID-hash implementation.
+        const oldPlayerQuery = query(collection(db, 'players'), where('uid', '==', uid), limit(1));
+        const oldPlayerMatch = await getDocs(oldPlayerQuery);
+        if (!oldPlayerMatch.empty) {
+          const oldId = oldPlayerMatch.docs[0].id;
+          if (/^\d{10}$/.test(oldId)) {
+            await setDoc(mappingRef, { profileId: oldId, uid, migratedAt: serverTimestamp() });
+            return oldId;
+          }
+        }
+        for (let attempt = 0; attempt < 15; attempt++) {
+          const random = new Uint32Array(2);
+          crypto.getRandomValues(random);
+          const candidate = (1000000000n + ((BigInt(random[0]) * 4294967296n + BigInt(random[1])) % 9000000000n)).toString();
+          const playerRef = doc(db, 'players', candidate);
+          const allocated = await runTransaction(db, async tx => {
+            const mapSnap = await tx.get(mappingRef);
+            if (mapSnap.exists()) return String(mapSnap.data()?.profileId || '');
+            const playerSnap = await tx.get(playerRef);
+            if (playerSnap.exists()) return null;
+            tx.set(playerRef, { profileId: candidate, uid, registered: true, balance: 0, createdAt: serverTimestamp() });
+            tx.set(mappingRef, { profileId: candidate, uid, createdAt: serverTimestamp() });
+            return candidate;
+          });
+          if (allocated && /^\d{10}$/.test(allocated)) return allocated;
+        }
+        throw new Error('Could not allocate a unique Profile ID. Please try again.');
       }
 
-      function finishSignIn(user) {
-        const profileId = getPublicProfileId(user.uid);
+      async function finishSignIn(user) {
+        const profileId = await getPublicProfileId(user.uid);
         const account = {
           uid: user.uid,
           id: profileId,
@@ -5232,9 +5246,9 @@
         window.setCurrentUserFromFirebase?.(account);
         window.connectPlayerWallet?.(account);
         const idEl = document.getElementById('modal-username');
-        const passEl = document.getElementById('modal-password');
+        const methodEl = document.getElementById('modal-auth-method');
         if (idEl) idEl.textContent = profileId;
-        if (passEl) passEl.textContent = 'Password is private — use your selected sign-in method';
+        if (methodEl) methodEl.textContent = user.isAnonymous ? 'Guest account — link a verified email or phone to recover it' : (user.email || user.phoneNumber || 'Social sign-in');
         const success = document.getElementById('success-modal');
         if (success) success.classList.remove('hidden');
         authFlowInProgress = false;
@@ -5248,14 +5262,14 @@
           const tab = window.currentRegTab || 'oneclick';
           if (tab === 'oneclick') {
             const result = await signInAnonymously(auth);
-            finishSignIn(result.user);
+            await finishSignIn(result.user);
           } else if (tab === 'email') {
             const email = document.getElementById('reg-email')?.value.trim() || '';
             const password = document.getElementById('reg-email-password')?.value || '';
             if (!email || password.length < 6) throw new Error('Enter a valid email and a password with at least 6 characters.');
             const result = await createUserWithEmailAndPassword(auth, email, password);
             await updateProfile(result.user, { displayName: email.split('@')[0] });
-            finishSignIn(result.user);
+            await finishSignIn(result.user);
           } else if (tab === 'phone') {
             authFlowInProgress = false;
             await window.sendPhoneCode();
@@ -5296,7 +5310,7 @@
           authFlowInProgress = true;
           const result = await phoneConfirmation.confirm(code);
           phoneConfirmation = null;
-          finishSignIn(result.user);
+          await finishSignIn(result.user);
         } catch (error) {
           authFlowInProgress = false;
           showAuthMessage(friendlyAuthError(error));
@@ -5308,7 +5322,7 @@
         authFlowInProgress = true;
         try {
           const result = await signInWithPopup(auth, provider);
-          finishSignIn(result.user);
+          await finishSignIn(result.user);
         } catch (error) {
           authFlowInProgress = false;
           showAuthMessage(friendlyAuthError(error));
@@ -5317,10 +5331,12 @@
       window.signInWithGoogle = () => socialSignIn(new GoogleAuthProvider());
       window.signInWithFacebook = () => socialSignIn(new FacebookAuthProvider());
 
-      onAuthStateChanged(auth, user => {
+      onAuthStateChanged(auth, async user => {
         // Do not race the registration success screen while a user is signing up.
         if (!user || authFlowInProgress) return;
-        const profileId = getPublicProfileId(user.uid);
+        let profileId;
+        try { profileId = await getPublicProfileId(user.uid); }
+        catch (error) { console.error('Profile ID allocation failed:', error); return; }
         const account = {
           uid: user.uid, id: profileId, profileId: profileId,
           email: user.email || '', phone: user.phoneNumber || '',
@@ -5344,8 +5360,8 @@
         box.classList.remove('hidden');
       }
 
-      function enterAfterLogin(user) {
-        const profileId = getPublicProfileId(user.uid);
+      async function enterAfterLogin(user) {
+        const profileId = await getPublicProfileId(user.uid);
         const account = {
           uid: user.uid, id: profileId, profileId,
           email: user.email || '', phone: user.phoneNumber || '',
@@ -5359,6 +5375,22 @@
         window.enterApp?.(account, true);
       }
 
+      window.linkGuestWithEmail = async function () {
+        const user = auth.currentUser;
+        if (!user?.isAnonymous) { showLoginAuthMessage('Sign in as a guest first to link this account.'); return; }
+        const email = prompt('Email address for account recovery:');
+        const password = prompt('Create a password (at least 6 characters):');
+        if (!email || !email.includes('@') || !password || password.length < 6) {
+          showLoginAuthMessage('Enter a valid email and password with at least 6 characters.'); return;
+        }
+        try {
+          const credential = EmailAuthProvider.credential(email, password);
+          const result = await linkWithCredential(user, credential);
+          await enterAfterLogin(result.user);
+          showLoginAuthMessage('Guest account linked. You can now sign in on another device with this email and password.', false);
+        } catch (error) { showLoginAuthMessage(friendlyAuthError(error)); }
+      };
+
       window.loginOneClick = async function () {
         if (authFlowInProgress) return;
         authFlowInProgress = true;
@@ -5366,18 +5398,18 @@
           // If a guest is already signed in on this browser, resume that same guest account.
           const existing = auth.currentUser;
           if (existing && existing.isAnonymous) {
-            enterAfterLogin(existing);
+            await enterAfterLogin(existing);
             return;
           }
           const result = await signInAnonymously(auth);
-          enterAfterLogin(result.user);
+          await enterAfterLogin(result.user);
         } catch (error) {
           authFlowInProgress = false;
           showLoginAuthMessage(friendlyAuthError(error));
         }
       };
 
-      window.handleLogin = async function (event) {
+      window.handleLoginFirebase = async function (event) {
         event.preventDefault();
         if (authFlowInProgress) return;
         authFlowInProgress = true;
@@ -5388,7 +5420,7 @@
           const remember = document.getElementById('remember-me')?.checked;
           await setPersistence(auth, remember ? browserLocalPersistence : (await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js')).browserSessionPersistence);
           const result = await signInWithEmailAndPassword(auth, email, password);
-          enterAfterLogin(result.user);
+          await enterAfterLogin(result.user);
         } catch (error) {
           authFlowInProgress = false;
           const box = document.getElementById('login-error-box');
@@ -5397,6 +5429,8 @@
           if (box) box.classList.remove('hidden');
         }
       };
+
+      window.handleLogin = event => window.handleLoginFirebase(event);
 
       let loginPhoneConfirmation = null;
       let loginRecaptchaVerifier = null;
@@ -5427,7 +5461,7 @@
           authFlowInProgress = true;
           const result = await loginPhoneConfirmation.confirm(code);
           loginPhoneConfirmation = null;
-          enterAfterLogin(result.user);
+          await enterAfterLogin(result.user);
         } catch (error) {
           authFlowInProgress = false;
           showLoginAuthMessage(friendlyAuthError(error));
@@ -5437,13 +5471,13 @@
       window.loginWithGoogle = async function () {
         if (authFlowInProgress) return;
         authFlowInProgress = true;
-        try { const result = await signInWithPopup(auth, new GoogleAuthProvider()); enterAfterLogin(result.user); }
+        try { const result = await signInWithPopup(auth, new GoogleAuthProvider()); await enterAfterLogin(result.user); }
         catch (error) { authFlowInProgress = false; showLoginAuthMessage(friendlyAuthError(error)); }
       };
       window.loginWithFacebook = async function () {
         if (authFlowInProgress) return;
         authFlowInProgress = true;
-        try { const result = await signInWithPopup(auth, new FacebookAuthProvider()); enterAfterLogin(result.user); }
+        try { const result = await signInWithPopup(auth, new FacebookAuthProvider()); await enterAfterLogin(result.user); }
         catch (error) { authFlowInProgress = false; showLoginAuthMessage(friendlyAuthError(error)); }
       };
 
