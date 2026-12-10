@@ -352,6 +352,35 @@
     </div>
   </main>
 
+  <!-- CUSTOM POPUP / CONFIRM MODAL -->
+  <div id="master-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
+    <div id="master-modal-card" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 transform transition-all duration-150 scale-95 opacity-0">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="master-modal-icon" class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-extrabold text-lg shrink-0">
+            !
+          </div>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">FXBET MOB CASH • MASTER</div>
+            <h3 id="master-modal-title" class="text-base font-extrabold text-slate-900">Confirm Action</h3>
+          </div>
+        </div>
+        <button type="button" id="master-modal-x" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1 rounded-lg">✕</button>
+      </div>
+
+      <div id="master-modal-message" class="text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line bg-slate-50 border border-slate-200/80 rounded-2xl p-4"></div>
+
+      <div id="master-modal-actions" class="flex items-center justify-end gap-2.5 pt-1">
+        <button type="button" id="master-modal-cancel" class="btn bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2.5">
+          Cancel
+        </button>
+        <button type="button" id="master-modal-ok" class="btn bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5">
+          Delete Permanently
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
@@ -380,6 +409,71 @@
     let cachedWithdrawals = [];
     let cachedCommissions = [];
     let agentStatusFilter = 'ALL';
+
+    function closeMasterModal() {
+      const modal = $('master-modal');
+      const card = $('master-modal-card');
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => modal.classList.add('hidden'), 140);
+    }
+
+    function openMasterModal({ title, message, type = 'danger', okText = 'OK', cancelText = 'Cancel', showCancel = false }) {
+      return new Promise(resolve => {
+        const modal = $('master-modal');
+        const card = $('master-modal-card');
+        const icon = $('master-modal-icon');
+        const okBtn = $('master-modal-ok');
+        const cancelBtn = $('master-modal-cancel');
+        const xBtn = $('master-modal-x');
+
+        $('master-modal-title').textContent = title || 'Notice';
+        $('master-modal-message').textContent = String(message || '');
+        okBtn.textContent = okText;
+        cancelBtn.textContent = cancelText;
+        cancelBtn.classList.toggle('hidden', !showCancel);
+
+        if (type === 'danger') {
+          icon.className = 'w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-extrabold text-lg shrink-0';
+          icon.textContent = '!';
+          okBtn.className = 'btn bg-rose-600 hover:bg-rose-700 text-white px-5 py-2.5';
+        } else if (type === 'success') {
+          icon.className = 'w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-extrabold text-lg shrink-0';
+          icon.textContent = '✓';
+          okBtn.className = 'btn bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5';
+        } else {
+          icon.className = 'w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-extrabold text-lg shrink-0';
+          icon.textContent = 'i';
+          okBtn.className = 'btn bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5';
+        }
+
+        const cleanup = result => {
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          xBtn.onclick = null;
+          closeMasterModal();
+          resolve(result);
+        };
+
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+        xBtn.onclick = () => cleanup(false);
+
+        modal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          card.classList.remove('scale-95', 'opacity-0');
+          card.classList.add('scale-100', 'opacity-100');
+        });
+      });
+    }
+
+    function showMasterPopup(message, title = 'Notice', type = 'info') {
+      return openMasterModal({ title, message, type, okText: 'OK', showCancel: false });
+    }
+
+    function showMasterConfirm(message, title = 'Confirm Action', okText = 'Confirm', type = 'danger') {
+      return openMasterModal({ title, message, type, okText, cancelText: 'Cancel', showCancel: true });
+    }
 
     function showNotice(message, good = false) {
       const el = $('notice');
@@ -700,8 +794,11 @@
 
     async function deleteAgentPermanently(uid, labelText) {
       if (!currentMasterUid || !uid) return;
-      const confirmed = confirm(
-        `Warning!\n\nPermanently DELETE agent account "${labelText}"?\nThis action cannot be recovered.`
+      const confirmed = await showMasterConfirm(
+        `Warning!\n\nPermanently DELETE agent account "${labelText}"?\nThis action cannot be recovered.`,
+        'Permanent Delete Warning',
+        'Delete Permanently',
+        'danger'
       );
       if (!confirmed) return;
 
