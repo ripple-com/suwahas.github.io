@@ -128,9 +128,11 @@
           <form id="fund-agent-form" class="grid sm:grid-cols-4 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Select Agent</label>
-              <select id="fund-agent-uid" class="field" required>
-                <option value="">-- Select an Agent --</option>
-              </select>
+              <input type="hidden" id="fund-agent-uid" value="">
+              <button type="button" id="fund-agent-picker-btn" class="field flex items-center justify-between gap-2 text-left font-bold text-slate-800 hover:border-emerald-500 bg-white">
+                <span id="fund-agent-picker-label" class="truncate">-- Select an Agent --</span>
+                <span class="text-xs text-slate-400 shrink-0">▼</span>
+              </button>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Action Type</label>
@@ -352,6 +354,23 @@
     </div>
   </main>
 
+  <!-- CUSTOM AGENT PICKER POPUP -->
+  <div id="agent-picker-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
+    <div id="agent-picker-card" class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl border border-slate-200 space-y-3.5 transform transition-all duration-150 scale-95 opacity-0">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">FXBET MOB CASH</div>
+          <h3 class="text-base font-extrabold text-slate-900">Select an Agent</h3>
+        </div>
+        <button type="button" id="close-agent-picker" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1 rounded-lg">✕</button>
+      </div>
+
+      <input type="text" id="agent-picker-search" class="field bg-slate-50" placeholder="Search by email or EPOS...">
+
+      <div id="agent-picker-list" class="max-h-64 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
   <!-- CUSTOM POPUP / CONFIRM MODAL -->
   <div id="master-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
     <div id="master-modal-card" class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl border border-slate-200 space-y-4 transform transition-all duration-150 scale-95 opacity-0">
@@ -409,6 +428,77 @@
     let cachedWithdrawals = [];
     let cachedCommissions = [];
     let agentStatusFilter = 'ALL';
+
+    function formatAgentOptionText(a) {
+      return `${a.email || 'Agent'} (${a.epos || a.agentEpos || 'No EPOS'}) — Bal: ${money(a.balance || 0)}`;
+    }
+
+    function setSelectedFundAgent(uid) {
+      $('fund-agent-uid').value = uid || '';
+      const found = cachedAgents.find(a => a.uid === uid);
+      $('fund-agent-picker-label').textContent = found ? formatAgentOptionText(found) : '-- Select an Agent --';
+    }
+
+    function renderAgentPickerList(filterText = '') {
+      const q = String(filterText || '').trim().toLowerCase();
+      const selectedUid = $('fund-agent-uid').value;
+      const list = cachedAgents.filter(a => {
+        if (!q) return true;
+        return String(a.email || '').toLowerCase().includes(q) || String(a.epos || a.agentEpos || '').toLowerCase().includes(q);
+      });
+
+      if (!list.length) {
+        $('agent-picker-list').innerHTML = '<div class="text-center py-6 text-xs text-slate-400">No matching agents found.</div>';
+        return;
+      }
+
+      $('agent-picker-list').innerHTML = list.map(a => {
+        const isSelected = a.uid === selectedUid;
+        return `
+          <button type="button" data-pick-agent="${safe(a.uid)}"
+            class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${isSelected ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50/70 hover:bg-slate-100 border-slate-200/80'}">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900 truncate">${safe(a.email || 'No email')}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">EPOS: <b>${safe(a.epos || a.agentEpos || '—')}</b> • Bal: <b class="text-blue-700">${money(a.balance || 0)}</b></div>
+            </div>
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${isSelected ? 'border-emerald-600' : 'border-slate-300'}">
+              ${isSelected ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('[data-pick-agent]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setSelectedFundAgent(btn.dataset.pickAgent);
+          closeAgentPicker();
+        });
+      });
+    }
+
+    function openAgentPicker() {
+      const modal = $('agent-picker-modal');
+      const card = $('agent-picker-card');
+      $('agent-picker-search').value = '';
+      renderAgentPickerList('');
+      modal.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    function closeAgentPicker() {
+      const modal = $('agent-picker-modal');
+      const card = $('agent-picker-card');
+      card.classList.remove('scale-100', 'opacity-100');
+      card.classList.add('scale-95', 'opacity-0');
+      setTimeout(() => modal.classList.add('hidden'), 140);
+    }
+
+    $('fund-agent-picker-btn').addEventListener('click', openAgentPicker);
+    $('close-agent-picker').addEventListener('click', closeAgentPicker);
+    $('agent-picker-search').addEventListener('input', e => renderAgentPickerList(e.target.value));
 
     function closeMasterModal() {
       const modal = $('master-modal');
@@ -634,11 +724,7 @@
       $('stat-commissions').textContent = money(totalCommission);
       $('agent-count').textContent = `${cachedAgents.length} agents`;
 
-      const fundSelect = $('fund-agent-uid');
-      const prevSelected = fundSelect.value;
-      fundSelect.innerHTML = '<option value="">-- Select an Agent --</option>' +
-        cachedAgents.map(a => `<option value="${safe(a.uid)}">${safe(a.email)} (${safe(a.epos || 'No EPOS')}) — Bal: ${money(a.balance || 0)}</option>`).join('');
-      if (prevSelected) fundSelect.value = prevSelected;
+      setSelectedFundAgent($('fund-agent-uid').value);
 
       $('recent-agents').innerHTML = cachedAgents.map(a => {
         const com = getAgentCommissions(a.uid);
@@ -701,7 +787,7 @@
         btn.addEventListener('click', () => {
           $('create-panel').classList.add('hidden');
           $('fund-panel').classList.remove('hidden');
-          $('fund-agent-uid').value = btn.dataset.quickFund;
+          setSelectedFundAgent(btn.dataset.quickFund);
           $('fund-type').value = 'add';
           $('fund-amount').focus();
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -818,7 +904,11 @@
       const type = $('fund-type').value;
       const amount = Number($('fund-amount').value);
 
-      if (!uid || !Number.isFinite(amount) || amount <= 0) return;
+      if (!uid) {
+        await showMasterPopup('Please select an Agent first.', 'Agent Required', 'info');
+        return;
+      }
+      if (!Number.isFinite(amount) || amount <= 0) return;
       const targetAgent = cachedAgents.find(a => a.uid === uid);
       if (!targetAgent) return;
 
@@ -849,6 +939,7 @@
           showNotice(`Updated limit to ${money(amount)} for ${targetAgent.email}.`, true);
         }
         $('fund-agent-form').reset();
+        setSelectedFundAgent('');
         $('fund-panel').classList.add('hidden');
         await loadAll();
       } catch (err) {
