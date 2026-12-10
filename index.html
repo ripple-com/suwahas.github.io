@@ -136,11 +136,11 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Action Type</label>
-              <select id="fund-type" class="field">
-                <option value="add">Add Mob Cash (+)</option>
-                <option value="deduct">Deduct Mob Cash (-)</option>
-                <option value="limit">Update Limit</option>
-              </select>
+              <input type="hidden" id="fund-type" value="add">
+              <button type="button" id="fund-type-picker-btn" class="field flex items-center justify-between gap-2 text-left font-bold text-slate-800 hover:border-emerald-500 bg-white">
+                <span id="fund-type-picker-label" class="truncate">Add Mob Cash (+)</span>
+                <span class="text-xs text-slate-400 shrink-0">▼</span>
+              </button>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Amount (LKR)</label>
@@ -231,11 +231,11 @@
             <p class="text-xs text-slate-500 mt-1">All deposit and withdrawal records across all agents</p>
           </div>
           <div class="flex gap-2">
-            <select id="tx-filter" class="field py-2 text-xs font-bold w-44">
-              <option value="ALL">All Transactions</option>
-              <option value="Deposit">Deposits Only</option>
-              <option value="Withdrawal">Withdrawals Only</option>
-            </select>
+            <input type="hidden" id="tx-filter" value="ALL">
+            <button type="button" id="tx-filter-picker-btn" class="field py-2.5 text-xs font-bold w-52 flex items-center justify-between gap-2 bg-white hover:border-blue-500">
+              <span id="tx-filter-picker-label" class="truncate">All Transactions</span>
+              <span class="text-slate-400 shrink-0">▼</span>
+            </button>
           </div>
         </div>
 
@@ -354,6 +354,20 @@
     </div>
   </main>
 
+  <!-- CUSTOM OPTION PICKER POPUP (ACTION TYPE / TX FILTER) -->
+  <div id="option-picker-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
+    <div id="option-picker-card" class="w-full max-w-sm rounded-3xl bg-white p-5 shadow-2xl border border-slate-200 space-y-3.5 transform transition-all duration-150 scale-95 opacity-0">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] font-extrabold uppercase tracking-widest text-blue-600">FXBET MOB CASH</div>
+          <h3 id="option-picker-title" class="text-base font-extrabold text-slate-900">Select Option</h3>
+        </div>
+        <button type="button" id="close-option-picker" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1 rounded-lg">✕</button>
+      </div>
+      <div id="option-picker-list" class="space-y-2"></div>
+    </div>
+  </div>
+
   <!-- CUSTOM AGENT PICKER POPUP -->
   <div id="agent-picker-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4">
     <div id="agent-picker-card" class="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl border border-slate-200 space-y-3.5 transform transition-all duration-150 scale-95 opacity-0">
@@ -428,6 +442,83 @@
     let cachedWithdrawals = [];
     let cachedCommissions = [];
     let agentStatusFilter = 'ALL';
+
+    const FUND_TYPE_OPTIONS = [
+      { value: 'add', label: 'Add Mob Cash (+)', desc: 'Increase agent Mob Cash balance' },
+      { value: 'deduct', label: 'Deduct Mob Cash (-)', desc: 'Reduce agent Mob Cash balance' },
+      { value: 'limit', label: 'Update Limit', desc: 'Set new Mob Cash limit' }
+    ];
+
+    const TX_FILTER_OPTIONS = [
+      { value: 'ALL', label: 'All Transactions', desc: 'Show deposits and withdrawals' },
+      { value: 'Deposit', label: 'Deposits Only', desc: 'Show deposit records only' },
+      { value: 'Withdrawal', label: 'Withdrawals Only', desc: 'Show withdrawal records only' }
+    ];
+
+    function setFundType(val) {
+      const found = FUND_TYPE_OPTIONS.find(o => o.value === val) || FUND_TYPE_OPTIONS[0];
+      $('fund-type').value = found.value;
+      $('fund-type-picker-label').textContent = found.label;
+    }
+
+    function setTxFilter(val) {
+      const found = TX_FILTER_OPTIONS.find(o => o.value === val) || TX_FILTER_OPTIONS[0];
+      $('tx-filter').value = found.value;
+      $('tx-filter-picker-label').textContent = found.label;
+      renderTransactions();
+    }
+
+    function openOptionPicker(title, options, currentValue, onSelect) {
+      const modal = $('option-picker-modal');
+      const card = $('option-picker-card');
+      const list = $('option-picker-list');
+      $('option-picker-title').textContent = title;
+
+      const closePicker = () => {
+        card.classList.remove('scale-100', 'opacity-100');
+        card.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 140);
+      };
+
+      $('close-option-picker').onclick = closePicker;
+
+      list.innerHTML = options.map(opt => {
+        const active = opt.value === currentValue;
+        return `
+          <button type="button" data-opt-val="${safe(opt.value)}"
+            class="w-full text-left p-3 rounded-2xl border transition flex items-center justify-between gap-3 ${active ? 'bg-blue-50 border-blue-400' : 'bg-slate-50/70 hover:bg-slate-100 border-slate-200/80'}">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">${safe(opt.label)}</div>
+              ${opt.desc ? `<div class="text-[11px] text-slate-500 mt-0.5">${safe(opt.desc)}</div>` : ''}
+            </div>
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${active ? 'border-blue-600' : 'border-slate-300'}">
+              ${active ? '<span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>' : ''}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-opt-val]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          onSelect(btn.dataset.optVal);
+          closePicker();
+        });
+      });
+
+      modal.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        card.classList.remove('scale-95', 'opacity-0');
+        card.classList.add('scale-100', 'opacity-100');
+      });
+    }
+
+    $('fund-type-picker-btn').addEventListener('click', () => {
+      openOptionPicker('Action Type', FUND_TYPE_OPTIONS, $('fund-type').value, setFundType);
+    });
+
+    $('tx-filter-picker-btn').addEventListener('click', () => {
+      openOptionPicker('Filter Transactions', TX_FILTER_OPTIONS, $('tx-filter').value, setTxFilter);
+    });
 
     function formatAgentOptionText(a) {
       return `${a.email || 'Agent'} (${a.epos || a.agentEpos || 'No EPOS'}) — Bal: ${money(a.balance || 0)}`;
@@ -646,7 +737,6 @@
 
     $('logout-btn').addEventListener('click', async () => { await signOut(auth); setLoggedIn(false); });
     $('refresh-btn').addEventListener('click', loadAll);
-    $('tx-filter').addEventListener('change', renderTransactions);
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
     document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.goto)));
 
@@ -788,7 +878,7 @@
           $('create-panel').classList.add('hidden');
           $('fund-panel').classList.remove('hidden');
           setSelectedFundAgent(btn.dataset.quickFund);
-          $('fund-type').value = 'add';
+          setFundType('add');
           $('fund-amount').focus();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         })
@@ -940,6 +1030,7 @@
         }
         $('fund-agent-form').reset();
         setSelectedFundAgent('');
+        setFundType('add');
         $('fund-panel').classList.add('hidden');
         await loadAll();
       } catch (err) {
