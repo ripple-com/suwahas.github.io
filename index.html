@@ -16,7 +16,7 @@
     .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 2px 8px #0f172a08}
     .navbtn{padding:10px 13px;border-radius:11px;font-size:13px;font-weight:800;color:#94a3b8;white-space:nowrap}
     .navbtn.active{background:#1e293b;color:#fff}
-    .table-wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;min-width:740px} th,td{padding:12px 13px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:12px} th{color:#64748b;font-weight:800;background:#f8fafc} td{color:#334155}
+    .table-wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;min-width:780px} th,td{padding:12px 13px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:12px} th{color:#64748b;font-weight:800;background:#f8fafc} td{color:#334155}
     .pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:800}
     .hidden{display:none!important}
   </style>
@@ -111,7 +111,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold">Agent Management & Mob Cash Top-Up</h2>
-            <p class="text-xs text-slate-500 mt-1">අලුත් Agentලා එකතු කිරීම, Active/Deactive කිරීම සහ Mob Cash මුදල් ලබාදීම</p>
+            <p class="text-xs text-slate-500 mt-1">අලුත් Agentලා එකතු කිරීම, Active/Deactive කිරීම, Delete කිරීම සහ Mob Cash මුදල් ලබාදීම</p>
           </div>
           <div class="flex gap-2">
             <button id="open-fund" class="btn bg-emerald-600 hover:bg-emerald-700 text-white">💸 Send Mob Cash</button>
@@ -355,7 +355,7 @@
   <script type="module">
     import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc, addDoc, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, addDoc, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
     const firebaseConfig = {
       apiKey: 'AIzaSyCBRgFWPwZuxR4IT1rWciEyz4aZ-8CeE6E',
@@ -408,7 +408,7 @@
 
     function getAgentLabel(uid) {
       const agent = cachedAgents.find(a => a.uid === uid);
-      if (!agent) return uid || '—';
+      if (!agent) return uid ? `Deleted Agent (${uid.slice(0, 8)}…)` : '—';
       return `${agent.email || 'Agent'} (${agent.epos || agent.agentEpos || 'No EPOS'})`;
     }
 
@@ -583,10 +583,13 @@
             <td class="font-bold text-emerald-700">${money(com.total)}</td>
             <td><span class="pill ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isActive ? 'ACTIVE' : 'DEACTIVATED'}</span></td>
             <td>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <button class="btn bg-blue-50 hover:bg-blue-100 text-blue-700" data-quick-fund="${safe(a.uid)}">+ Mob Cash</button>
-                <button class="btn ${isActive ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}" data-toggle-agent="${safe(a.uid)}" data-active="${isActive}">
+                <button class="btn ${isActive ? 'bg-amber-100 hover:bg-amber-200 text-amber-900' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}" data-toggle-agent="${safe(a.uid)}" data-active="${isActive}">
                   ${isActive ? 'Deactivate' : 'Activate'}
+                </button>
+                <button class="btn bg-rose-600 hover:bg-rose-700 text-white" data-delete-agent="${safe(a.uid)}" data-email="${safe(a.email || a.uid)}">
+                  Delete
                 </button>
               </div>
             </td>
@@ -596,6 +599,9 @@
 
       document.querySelectorAll('[data-toggle-agent]').forEach(btn =>
         btn.addEventListener('click', () => toggleAgent(btn.dataset.toggleAgent, btn.dataset.active === 'true'))
+      );
+      document.querySelectorAll('[data-delete-agent]').forEach(btn =>
+        btn.addEventListener('click', () => deleteAgentPermanently(btn.dataset.deleteAgent, btn.dataset.email))
       );
       document.querySelectorAll('[data-quick-fund]').forEach(btn =>
         btn.addEventListener('click', () => {
@@ -690,6 +696,23 @@
         await loadAll();
       } catch (err) {
         showNotice('Agent status වෙනස් කළ නොහැක: ' + (err.code || err.message));
+      }
+    }
+
+    // Permanent Delete Agent Account from Firestore (Cannot be recovered)
+    async function deleteAgentPermanently(uid, labelText) {
+      if (!currentMasterUid || !uid) return;
+      const confirmed = confirm(
+        `අවවාදයයි!\n\n"${labelText}" Agent ගිණුම සම්පූර්ණයෙන්ම DELETE කරන්නද?\nමෙය නැවත Recovery කළ නොහැක.`
+      );
+      if (!confirmed) return;
+
+      try {
+        await deleteDoc(doc(db, 'agents', uid));
+        showNotice(`Agent ගිණුම (${labelText}) සම්පූර්ණයෙන්ම Delete කරන ලදී. නැවත recover කළ නොහැක.`, true);
+        await loadAll();
+      } catch (err) {
+        showNotice('Agent ගිණුම Delete කිරීමට නොහැකි විය. Rules පරීක්ෂා කරන්න: ' + (err.code || err.message));
       }
     }
 
