@@ -14,8 +14,9 @@
     .btn{border-radius:11px;padding:10px 14px;font-size:12px;font-weight:800;transition:.15s;cursor:pointer}
     .btn:disabled{opacity:.55;cursor:not-allowed}
     .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 2px 8px #0f172a08}
-    .navbtn{padding:10px 13px;border-radius:11px;font-size:13px;font-weight:800;color:#94a3b8;white-space:nowrap}
-    .navbtn.active{background:#1e293b;color:#fff}
+    .side-nav-btn{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:13px;font-size:13px;font-weight:800;color:#cbd5e1;transition:.15s;text-align:left;cursor:pointer}
+    .side-nav-btn:hover{background:#1e293b;color:#fff}
+    .side-nav-btn.active{background:#2563eb;color:#fff;box-shadow:0 6px 18px #2563eb35}
     .table-wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;min-width:780px} th,td{padding:12px 13px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:12px} th{color:#64748b;font-weight:800;background:#f8fafc} td{color:#334155}
     .pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:800}
     .hidden{display:none!important}
@@ -49,19 +50,64 @@
 
   <!-- MAIN MASTER PANEL -->
   <main id="app-screen" class="hidden min-h-screen">
-    <header class="bg-slate-950 text-white sticky top-0 z-20 shadow-lg">
-      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
-        <div>
-          <div class="text-[10px] tracking-[.2em] text-blue-400 font-extrabold">FXBET MOB CASH</div>
-          <h1 class="text-lg sm:text-xl font-extrabold">MASTER CONTROL PANEL</h1>
+    <!-- SIDE MENU BACKDROP -->
+    <div id="side-menu-backdrop" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-[2px] transition-opacity"></div>
+
+    <!-- SIDE MENU DRAWER -->
+    <aside id="side-menu-drawer" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[82vw] bg-slate-950 text-white shadow-2xl border-r border-slate-800 flex flex-col justify-between transform -translate-x-full transition-transform duration-200 ease-out">
+      <div>
+        <div class="p-5 border-b border-slate-800/90 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] tracking-[.2em] text-blue-400 font-extrabold">FXBET MOB CASH</div>
+            <h2 class="text-base font-extrabold text-white mt-0.5">MASTER MENU</h2>
+          </div>
+          <button type="button" id="close-side-menu" class="w-9 h-9 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-sm font-bold">
+            ✕
+          </button>
         </div>
-        <button id="logout-btn" class="btn bg-white/10 hover:bg-white/20 text-white">Logout ↗</button>
+
+        <nav class="p-3.5 space-y-1.5">
+          <button type="button" class="side-nav-btn active" data-view="overview">
+            <span>Overview</span>
+            <span class="text-xs opacity-75">→</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-view="agents">
+            <span>Agents & Mob Cash</span>
+            <span class="text-xs opacity-75">→</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-view="transactions">
+            <span>Deposit / Withdrawal</span>
+            <span class="text-xs opacity-75">→</span>
+          </button>
+          <button type="button" class="side-nav-btn" data-view="commissions">
+            <span>Commissions & Balances</span>
+            <span class="text-xs opacity-75">→</span>
+          </button>
+        </nav>
       </div>
-      <div class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
-        <button class="navbtn active" data-view="overview">Overview</button>
-        <button class="navbtn" data-view="agents">Agents & Mob Cash</button>
-        <button class="navbtn" data-view="transactions">Deposit / Withdrawal</button>
-        <button class="navbtn" data-view="commissions">Commissions & Balances</button>
+
+      <div class="p-3.5 border-t border-slate-800/90 space-y-2.5">
+        <button type="button" id="side-logout-btn" class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-rose-600/15 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-extrabold transition cursor-pointer">
+          <span>Logout</span>
+          <span>↗</span>
+        </button>
+        <div class="text-[10px] text-slate-500 text-center">FXBET MOB CASH • MASTER CONTROL</div>
+      </div>
+    </aside>
+
+    <!-- TOP HEADER -->
+    <header class="bg-slate-950 text-white sticky top-0 z-20 shadow-lg">
+      <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="open-side-menu" title="Open Menu" class="w-10 h-10 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-lg font-bold shrink-0 cursor-pointer">
+            ☰
+          </button>
+          <div class="min-w-0">
+            <div class="text-[10px] tracking-[.2em] text-blue-400 font-extrabold">FXBET MOB CASH</div>
+            <h1 id="active-page-title" class="text-base sm:text-xl font-extrabold truncate">Overview</h1>
+          </div>
+        </div>
+        <button id="logout-btn" class="btn bg-white/10 hover:bg-white/20 text-white shrink-0">Logout ↗</button>
       </div>
     </header>
 
@@ -100,7 +146,7 @@
         <div class="card p-4 sm:p-5">
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-extrabold">Agent Balances & Commissions Quick View</h3>
-            <button class="text-xs font-extrabold text-blue-600" data-goto="agents">Manage Agents →</button>
+            <button class="text-xs font-extrabold text-blue-600 cursor-pointer" data-goto="agents">Manage Agents →</button>
           </div>
           <div id="recent-agents" class="text-sm text-slate-400">Loading…</div>
         </div>
@@ -443,6 +489,31 @@
     let cachedCommissions = [];
     let agentStatusFilter = 'ALL';
 
+    const VIEW_TITLES = {
+      overview: 'Overview',
+      agents: 'Agents & Mob Cash',
+      transactions: 'Deposit / Withdrawal',
+      commissions: 'Commissions & Balances'
+    };
+
+    function openSideMenu() {
+      $('side-menu-backdrop').classList.remove('hidden');
+      requestAnimationFrame(() => {
+        $('side-menu-drawer').classList.remove('-translate-x-full');
+      });
+    }
+
+    function closeSideMenu() {
+      $('side-menu-drawer').classList.add('-translate-x-full');
+      setTimeout(() => {
+        $('side-menu-backdrop').classList.add('hidden');
+      }, 200);
+    }
+
+    $('open-side-menu').addEventListener('click', openSideMenu);
+    $('close-side-menu').addEventListener('click', closeSideMenu);
+    $('side-menu-backdrop').addEventListener('click', closeSideMenu);
+
     const FUND_TYPE_OPTIONS = [
       { value: 'add', label: 'Add Mob Cash (+)', desc: 'Increase agent Mob Cash balance' },
       { value: 'deduct', label: 'Deduct Mob Cash (-)', desc: 'Reduce agent Mob Cash balance' },
@@ -679,6 +750,7 @@
     function setLoggedIn(yes) {
       $('login-screen').classList.toggle('hidden', yes);
       $('app-screen').classList.toggle('hidden', !yes);
+      if (!yes) closeSideMenu();
     }
 
     function getAgentLabel(uid) {
@@ -735,10 +807,17 @@
       }
     });
 
-    $('logout-btn').addEventListener('click', async () => { await signOut(auth); setLoggedIn(false); });
+    async function performLogout() {
+      closeSideMenu();
+      await signOut(auth);
+      setLoggedIn(false);
+    }
+
+    $('logout-btn').addEventListener('click', performLogout);
+    $('side-logout-btn').addEventListener('click', performLogout);
     $('refresh-btn').addEventListener('click', loadAll);
-    document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
-    document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.goto)));
+    document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view, true)));
+    document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.goto, false)));
 
     document.querySelectorAll('[data-agent-filter]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -753,10 +832,12 @@
       });
     });
 
-    function switchView(name) {
+    function switchView(name, fromSideMenu = false) {
       ['overview', 'agents', 'transactions', 'commissions'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
-      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      document.querySelectorAll('.side-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+      if ($('active-page-title')) $('active-page-title').textContent = VIEW_TITLES[name] || 'Master Panel';
       $('notice').classList.add('hidden');
+      if (fromSideMenu) closeSideMenu();
     }
 
     $('open-create').addEventListener('click', () => {
