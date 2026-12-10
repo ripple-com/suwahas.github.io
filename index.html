@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="si">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#101827" />
   <title>FXBET MOB CASH — Master Panel</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:Outfit,'Noto Sans Sinhala',sans-serif;background:#f1f5f9;color:#0f172a}
+    *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:'Outfit',sans-serif;background:#f1f5f9;color:#0f172a}
     .field{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:11px 13px;background:#f8fafc;outline:none;font-size:13px}
     .field:focus{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb18}
     .btn{border-radius:11px;padding:10px 14px;font-size:12px;font-weight:800;transition:.15s;cursor:pointer}
@@ -73,7 +73,7 @@
         <div class="flex items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold">Dashboard Overview</h2>
-            <p class="text-xs text-slate-500 mt-1">සියලුම Agent ගිණුම් සහ ගනුදෙනු සාරාංශය</p>
+            <p class="text-xs text-slate-500 mt-1">Summary of all Agent accounts and transactions</p>
           </div>
           <button id="refresh-btn" class="btn bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">↻ Refresh</button>
         </div>
@@ -111,10 +111,10 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold">Agent Management & Mob Cash Top-Up</h2>
-            <p class="text-xs text-slate-500 mt-1">අලුත් Agentලා එකතු කිරීම, Active/Deactive කිරීම, Delete කිරීම සහ Mob Cash මුදල් ලබාදීම</p>
+            <p class="text-xs text-slate-500 mt-1">Create agents, activate/deactivate accounts, permanently delete accounts, and manage Mob Cash</p>
           </div>
           <div class="flex gap-2">
-            <button id="open-fund" class="btn bg-emerald-600 hover:bg-emerald-700 text-white">💸 Send Mob Cash</button>
+            <button id="open-fund" class="btn bg-emerald-600 hover:bg-emerald-700 text-white">Send Mob Cash</button>
             <button id="open-create" class="btn bg-blue-600 hover:bg-blue-700 text-white">＋ Create Agent</button>
           </div>
         </div>
@@ -122,22 +122,22 @@
         <!-- SEND MOB CASH PANEL -->
         <div id="fund-panel" class="hidden card p-4 sm:p-5 border-emerald-200 bg-emerald-50/30">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="font-extrabold text-emerald-900">Agent හට Mob Cash මුදල් ලබාදීම / වෙනස් කිරීම</h3>
+            <h3 class="font-extrabold text-emerald-900">Send / Adjust Agent Mob Cash</h3>
             <button id="close-fund" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
           </div>
           <form id="fund-agent-form" class="grid sm:grid-cols-4 gap-3">
             <div class="sm:col-span-2">
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Select Agent</label>
               <select id="fund-agent-uid" class="field" required>
-                <option value="">-- Agent කෙනෙකු තෝරන්න --</option>
+                <option value="">-- Select an Agent --</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1.5">Action Type</label>
               <select id="fund-type" class="field">
-                <option value="add">Add Mob Cash (+ එකතු කරන්න)</option>
-                <option value="deduct">Deduct Mob Cash (- අඩු කරන්න)</option>
-                <option value="limit">Update Daily Limit (Limit වෙනස් කරන්න)</option>
+                <option value="add">Add Mob Cash (+)</option>
+                <option value="deduct">Deduct Mob Cash (-)</option>
+                <option value="limit">Update Limit</option>
               </select>
             </div>
             <div>
@@ -155,7 +155,7 @@
         <!-- CREATE AGENT PANEL -->
         <div id="create-panel" class="hidden card p-4 sm:p-5">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="font-extrabold">අලුත් Agent ගිණුමක් සෑදීම</h3>
+            <h3 class="font-extrabold">Create New Agent Account</h3>
             <button id="close-create" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
           </div>
           <form id="create-agent-form" class="grid sm:grid-cols-3 gap-3">
@@ -226,7 +226,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-xl font-extrabold">All Deposit & Withdrawal Transactions</h2>
-            <p class="text-xs text-slate-500 mt-1">සියලුම Agentලා විසින් සිදු කළ Deposit සහ Withdrawal ගනුදෙනු</p>
+            <p class="text-xs text-slate-500 mt-1">All deposit and withdrawal records across all agents</p>
           </div>
           <div class="flex gap-2">
             <select id="tx-filter" class="field py-2 text-xs font-bold w-44">
@@ -278,7 +278,7 @@
       <section id="view-commissions" class="hidden space-y-5">
         <div>
           <h2 class="text-xl font-extrabold">Agent Commissions & Balances Summary</h2>
-          <p class="text-xs text-slate-500 mt-1">එක් එක් Agent ගේ Commission සහ Mob Cash Balance විස්තර</p>
+          <p class="text-xs text-slate-500 mt-1">Commission and Mob Cash balance breakdown by agent</p>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -426,7 +426,7 @@
         const cred = await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
         if (!(await verifyMaster(cred.user))) {
           await signOut(auth);
-          throw new Error('මෙම ගිණුමට Master අවසරය නැත. masters collection එක පරීක්ෂා කරන්න.');
+          throw new Error('This account does not have Master permissions. Check the masters collection.');
         }
         currentMasterUid = cred.user.uid;
         $('login-form').reset();
@@ -455,7 +455,7 @@
       } catch (err) {
         console.error(err);
         setLoggedIn(false);
-        $('login-error').textContent = 'Master access check failed. Firestore Rules පරීක්ෂා කරන්න.';
+        $('login-error').textContent = 'Master access check failed. Check Firestore Security Rules.';
         $('login-error').classList.remove('hidden');
       }
     });
@@ -515,7 +515,7 @@
         renderAll();
       } catch (err) {
         console.error(err);
-        showNotice('දත්ත ලබාගත නොහැක. Firestore Security Rules යාවත්කාලීන කර Publish කර තිබේද බලන්න. ' + (err.code || err.message));
+        showNotice('Failed to load data. Check and publish Firestore Security Rules. ' + (err.code || err.message));
       } finally {
         $('refresh-btn').disabled = false;
         $('refresh-btn').textContent = '↻ Refresh';
@@ -542,7 +542,7 @@
 
       const fundSelect = $('fund-agent-uid');
       const prevSelected = fundSelect.value;
-      fundSelect.innerHTML = '<option value="">-- Agent කෙනෙකු තෝරන්න --</option>' +
+      fundSelect.innerHTML = '<option value="">-- Select an Agent --</option>' +
         cachedAgents.map(a => `<option value="${safe(a.uid)}">${safe(a.email)} (${safe(a.epos || 'No EPOS')}) — Bal: ${money(a.balance || 0)}</option>`).join('');
       if (prevSelected) fundSelect.value = prevSelected;
 
@@ -681,42 +681,39 @@
         `).join('') || '<tr><td colspan="8" class="text-center text-slate-400">No commission records.</td></tr>';
     }
 
-    // Active / Deactivate Agent (Balance සහ Limit වෙනස් නොකර `active` පමණක් update කරයි)
     async function toggleAgent(uid, wasActive) {
       if (!currentMasterUid) return;
       const nextActive = !wasActive;
-      const label = nextActive ? 'Activate' : 'Deactivate';
+      const label = nextActive ? 'Activated' : 'Deactivated';
       try {
         await updateDoc(doc(db, 'agents', uid), {
           active: nextActive,
           updatedAt: serverTimestamp(),
           updatedBy: currentMasterUid
         });
-        showNotice(`Agent ගිණුම සාර්ථකව ${label} කළා (Balance & Limit එලෙසම පවතී).`, true);
+        showNotice(`Agent account ${label} successfully. Balance and limit remain unchanged.`, true);
         await loadAll();
       } catch (err) {
-        showNotice('Agent status වෙනස් කළ නොහැක: ' + (err.code || err.message));
+        showNotice('Failed to update agent status: ' + (err.code || err.message));
       }
     }
 
-    // Permanent Delete Agent Account from Firestore (Cannot be recovered)
     async function deleteAgentPermanently(uid, labelText) {
       if (!currentMasterUid || !uid) return;
       const confirmed = confirm(
-        `අවවාදයයි!\n\n"${labelText}" Agent ගිණුම සම්පූර්ණයෙන්ම DELETE කරන්නද?\nමෙය නැවත Recovery කළ නොහැක.`
+        `Warning!\n\nPermanently DELETE agent account "${labelText}"?\nThis action cannot be recovered.`
       );
       if (!confirmed) return;
 
       try {
         await deleteDoc(doc(db, 'agents', uid));
-        showNotice(`Agent ගිණුම (${labelText}) සම්පූර්ණයෙන්ම Delete කරන ලදී. නැවත recover කළ නොහැක.`, true);
+        showNotice(`Agent account (${labelText}) permanently deleted. It cannot be recovered.`, true);
         await loadAll();
       } catch (err) {
-        showNotice('Agent ගිණුම Delete කිරීමට නොහැකි විය. Rules පරීක්ෂා කරන්න: ' + (err.code || err.message));
+        showNotice('Failed to delete agent account. Check Firestore Rules: ' + (err.code || err.message));
       }
     }
 
-    // Send / Update Mob Cash Balance
     $('fund-agent-form').addEventListener('submit', async e => {
       e.preventDefault();
       if (!currentMasterUid) return;
@@ -729,7 +726,7 @@
       if (!targetAgent) return;
 
       if (type === 'deduct' && Number(targetAgent.balance || 0) < amount) {
-        showNotice('Agent ගේ වත්මන් Mob Cash Balance එකට වඩා වැඩි මුදලක් අඩු කළ නොහැක.');
+        showNotice('Cannot deduct more than the agent current Mob Cash balance.');
         return;
       }
 
@@ -743,29 +740,28 @@
           await addDoc(collection(db, 'agent_transfers'), {
             agentUid: uid, type: 'TOPUP', amount, masterUid: currentMasterUid, createdAt: serverTimestamp()
           });
-          showNotice(`${targetAgent.email} හට ${money(amount)} Mob Cash සාර්ථකව ලබා දුන්නා.`, true);
+          showNotice(`Sent ${money(amount)} Mob Cash to ${targetAgent.email}.`, true);
         } else if (type === 'deduct') {
           await updateDoc(agentRef, { balance: increment(-amount), updatedAt: serverTimestamp(), updatedBy: currentMasterUid });
           await addDoc(collection(db, 'agent_transfers'), {
             agentUid: uid, type: 'DEDUCT', amount, masterUid: currentMasterUid, createdAt: serverTimestamp()
           });
-          showNotice(`${targetAgent.email} ගෙන් ${money(amount)} Mob Cash අඩු කළා.`, true);
+          showNotice(`Deducted ${money(amount)} Mob Cash from ${targetAgent.email}.`, true);
         } else if (type === 'limit') {
           await updateDoc(agentRef, { limit: amount, updatedAt: serverTimestamp(), updatedBy: currentMasterUid });
-          showNotice(`${targetAgent.email} ගේ Limit එක ${money(amount)} ලෙස යාවත්කාලීන කළා.`, true);
+          showNotice(`Updated limit to ${money(amount)} for ${targetAgent.email}.`, true);
         }
         $('fund-agent-form').reset();
         $('fund-panel').classList.add('hidden');
         await loadAll();
       } catch (err) {
-        showNotice('Mob Cash යාවත්කාලීන කිරීමට නොහැකි විය: ' + (err.code || err.message));
+        showNotice('Failed to update Mob Cash: ' + (err.code || err.message));
       } finally {
         $('fund-agent-btn').disabled = false;
         $('fund-agent-btn').textContent = 'Confirm & Update Mob Cash';
       }
     });
 
-    // Create New Agent
     $('create-agent-form').addEventListener('submit', async e => {
       e.preventDefault();
       if (!currentMasterUid) return;
@@ -794,11 +790,11 @@
         await signOut(secondaryAuth);
         $('create-agent-form').reset();
         $('create-panel').classList.add('hidden');
-        showNotice(`අලුත් Agent ගිණුම සාර්ථකව සෑදුවා (${email} | Initial Balance: ${money(initialBalance)})`, true);
+        showNotice(`Created new agent account (${email} | Initial Balance: ${money(initialBalance)})`, true);
         await loadAll();
       } catch (err) {
-        if (newUid) showNotice('Auth account එක සෑදුණා, නමුත් agents document එක සුරැකුණේ නැහැ. ' + (err.code || err.message));
-        else showNotice('Agent account එක සෑදිය නොහැක: ' + (err.code || err.message));
+        if (newUid) showNotice('Auth account created, but failed to save agents document. ' + (err.code || err.message));
+        else showNotice('Failed to create agent account: ' + (err.code || err.message));
       } finally {
         try { if (secondaryAuth.currentUser) await signOut(secondaryAuth); } catch (e) {}
         $('create-agent-btn').disabled = false;
