@@ -189,9 +189,16 @@
 
         <!-- ALL AGENTS TABLE -->
         <div class="card overflow-hidden">
-          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="font-extrabold">All Agents</h3>
-            <span id="agent-count" class="text-xs font-bold text-slate-500">0 agents</span>
+          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h3 class="font-extrabold">All Agents</h3>
+              <span id="agent-count" class="text-xs font-bold text-slate-500">0 agents</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="btn bg-slate-900 text-white py-1.5 px-3 text-[11px]" data-agent-filter="ALL">All</button>
+              <button type="button" class="btn bg-slate-100 text-slate-700 py-1.5 px-3 text-[11px]" data-agent-filter="ACTIVE">Active</button>
+              <button type="button" class="btn bg-slate-100 text-slate-700 py-1.5 px-3 text-[11px]" data-agent-filter="INACTIVE">Deactivated</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -372,6 +379,7 @@
     let cachedDeposits = [];
     let cachedWithdrawals = [];
     let cachedCommissions = [];
+    let agentStatusFilter = 'ALL';
 
     function showNotice(message, good = false) {
       const el = $('notice');
@@ -458,6 +466,19 @@
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
     document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.goto)));
 
+    document.querySelectorAll('[data-agent-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        agentStatusFilter = btn.dataset.agentFilter;
+        document.querySelectorAll('[data-agent-filter]').forEach(b => {
+          b.classList.remove('bg-slate-900', 'text-white');
+          b.classList.add('bg-slate-100', 'text-slate-700');
+        });
+        btn.classList.remove('bg-slate-100', 'text-slate-700');
+        btn.classList.add('bg-slate-900', 'text-white');
+        renderAgentsTable();
+      });
+    });
+
     function switchView(name) {
       ['overview', 'agents', 'transactions', 'commissions'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
       document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
@@ -519,14 +540,12 @@
       $('stat-commissions').textContent = money(totalCommission);
       $('agent-count').textContent = `${cachedAgents.length} agents`;
 
-      // Populate Fund Dropdown
       const fundSelect = $('fund-agent-uid');
       const prevSelected = fundSelect.value;
       fundSelect.innerHTML = '<option value="">-- Agent කෙනෙකු තෝරන්න --</option>' +
         cachedAgents.map(a => `<option value="${safe(a.uid)}">${safe(a.email)} (${safe(a.epos || 'No EPOS')}) — Bal: ${money(a.balance || 0)}</option>`).join('');
       if (prevSelected) fundSelect.value = prevSelected;
 
-      // Overview Quick List
       $('recent-agents').innerHTML = cachedAgents.map(a => {
         const com = getAgentCommissions(a.uid);
         return `
@@ -535,14 +554,26 @@
               <div class="font-bold text-slate-800 text-xs">${safe(a.email || 'No email')} <span class="text-slate-400 font-normal">(${safe(a.epos || '—')})</span></div>
               <div class="text-[11px] text-slate-500 mt-0.5">Balance: <b class="text-blue-700">${money(a.balance || 0)}</b> • Commission: <b class="text-emerald-700">${money(com.total)}</b></div>
             </div>
-            <span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'INACTIVE'}</span>
+            <span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'DEACTIVATED'}</span>
           </div>
         `;
       }).join('') || '<p class="text-sm text-slate-400">No Agent accounts found.</p>';
 
-      // Agents Table
-      $('agents-table').innerHTML = cachedAgents.map(a => {
+      renderAgentsTable();
+      renderTransactions();
+      renderCommissions();
+    }
+
+    function renderAgentsTable() {
+      const filteredAgents = cachedAgents.filter(a => {
+        if (agentStatusFilter === 'ACTIVE') return a.active === true;
+        if (agentStatusFilter === 'INACTIVE') return a.active !== true;
+        return true;
+      });
+
+      $('agents-table').innerHTML = filteredAgents.map(a => {
         const com = getAgentCommissions(a.uid);
+        const isActive = a.active === true;
         return `
           <tr>
             <td class="font-bold text-slate-900">${safe(a.email || '—')}</td>
@@ -550,18 +581,18 @@
             <td class="font-extrabold text-blue-700">${money(a.balance || 0)}</td>
             <td>${money(a.limit || 100000)}</td>
             <td class="font-bold text-emerald-700">${money(com.total)}</td>
-            <td><span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'INACTIVE'}</span></td>
+            <td><span class="pill ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isActive ? 'ACTIVE' : 'DEACTIVATED'}</span></td>
             <td>
               <div class="flex items-center gap-1.5">
                 <button class="btn bg-blue-50 hover:bg-blue-100 text-blue-700" data-quick-fund="${safe(a.uid)}">+ Mob Cash</button>
-                <button class="btn ${a.active === true ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" data-toggle-agent="${safe(a.uid)}" data-active="${a.active === true}">
-                  ${a.active === true ? 'Deactivate' : 'Activate'}
+                <button class="btn ${isActive ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}" data-toggle-agent="${safe(a.uid)}" data-active="${isActive}">
+                  ${isActive ? 'Deactivate' : 'Activate'}
                 </button>
               </div>
             </td>
           </tr>
         `;
-      }).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No Agent accounts found.</td></tr>';
+      }).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No matching Agent accounts found.</td></tr>';
 
       document.querySelectorAll('[data-toggle-agent]').forEach(btn =>
         btn.addEventListener('click', () => toggleAgent(btn.dataset.toggleAgent, btn.dataset.active === 'true'))
@@ -576,9 +607,6 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
         })
       );
-
-      renderTransactions();
-      renderCommissions();
     }
 
     function renderTransactions() {
@@ -625,7 +653,7 @@
             <td class="text-emerald-700 font-semibold">${money(com.dep)}</td>
             <td class="text-blue-700 font-semibold">${money(com.wd)}</td>
             <td class="font-extrabold text-slate-900">${money(com.total)}</td>
-            <td><span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'INACTIVE'}</span></td>
+            <td><span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'DEACTIVATED'}</span></td>
           </tr>
         `;
       }).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No agents found.</td></tr>';
@@ -647,18 +675,18 @@
         `).join('') || '<tr><td colspan="8" class="text-center text-slate-400">No commission records.</td></tr>';
     }
 
-    // Active / Deactivate Agent
+    // Active / Deactivate Agent (Balance සහ Limit වෙනස් නොකර `active` පමණක් update කරයි)
     async function toggleAgent(uid, wasActive) {
       if (!currentMasterUid) return;
-      const action = wasActive ? 'deactivate' : 'activate';
-      if (!confirm(`මෙම Agent ගිණුම ${action} කරන්නද?`)) return;
+      const nextActive = !wasActive;
+      const label = nextActive ? 'Activate' : 'Deactivate';
       try {
         await updateDoc(doc(db, 'agents', uid), {
-          active: !wasActive,
+          active: nextActive,
           updatedAt: serverTimestamp(),
           updatedBy: currentMasterUid
         });
-        showNotice(`Agent ගිණුම සාර්ථකව ${action} කළා.`, true);
+        showNotice(`Agent ගිණුම සාර්ථකව ${label} කළා (Balance & Limit එලෙසම පවතී).`, true);
         await loadAll();
       } catch (err) {
         showNotice('Agent status වෙනස් කළ නොහැක: ' + (err.code || err.message));
