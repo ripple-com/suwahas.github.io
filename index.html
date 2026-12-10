@@ -107,7 +107,6 @@
             <h1 id="active-page-title" class="text-base sm:text-xl font-extrabold truncate">Overview</h1>
           </div>
         </div>
-        <button id="logout-btn" class="btn bg-white/10 hover:bg-white/20 text-white shrink-0">Logout ↗</button>
       </div>
     </header>
 
@@ -813,7 +812,6 @@
       setLoggedIn(false);
     }
 
-    $('logout-btn').addEventListener('click', performLogout);
     $('side-logout-btn').addEventListener('click', performLogout);
     $('refresh-btn').addEventListener('click', loadAll);
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view, true)));
