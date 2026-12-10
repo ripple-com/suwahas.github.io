@@ -9,19 +9,20 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Noto+Sans+Sinhala:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     *{box-sizing:border-box} html,body{margin:0;min-height:100%;font-family:Outfit,'Noto Sans Sinhala',sans-serif;background:#f1f5f9;color:#0f172a}
-    .field{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:12px 13px;background:#f8fafc;outline:none;font-size:14px}
+    .field{width:100%;border:1px solid #cbd5e1;border-radius:12px;padding:11px 13px;background:#f8fafc;outline:none;font-size:13px}
     .field:focus{border-color:#2563eb;box-shadow:0 0 0 3px #2563eb18}
-    .btn{border-radius:12px;padding:11px 15px;font-size:13px;font-weight:800;transition:.15s}
+    .btn{border-radius:11px;padding:10px 14px;font-size:12px;font-weight:800;transition:.15s;cursor:pointer}
     .btn:disabled{opacity:.55;cursor:not-allowed}
     .card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;box-shadow:0 2px 8px #0f172a08}
-    .navbtn{padding:10px 13px;border-radius:11px;font-size:13px;font-weight:800;color:#64748b;white-space:nowrap}
-    .navbtn.active{background:#dbeafe;color:#1d4ed8}
-    .table-wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;min-width:620px} th,td{padding:12px 13px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:12px} th{color:#64748b;font-weight:800;background:#f8fafc} td{color:#334155}
+    .navbtn{padding:10px 13px;border-radius:11px;font-size:13px;font-weight:800;color:#94a3b8;white-space:nowrap}
+    .navbtn.active{background:#1e293b;color:#fff}
+    .table-wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;min-width:740px} th,td{padding:12px 13px;text-align:left;border-bottom:1px solid #f1f5f9;font-size:12px} th{color:#64748b;font-weight:800;background:#f8fafc} td{color:#334155}
     .pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:800}
     .hidden{display:none!important}
   </style>
 </head>
 <body>
+  <!-- LOGIN SCREEN -->
   <section id="login-screen" class="min-h-screen flex items-center justify-center p-4">
     <div class="w-full max-w-md card p-6 sm:p-8">
       <div class="text-center mb-6">
@@ -31,68 +32,315 @@
         <p class="text-xs text-slate-500 mt-1">Authorized Master account only</p>
       </div>
       <form id="login-form" class="space-y-3">
-        <div><label class="block text-xs font-bold text-slate-600 mb-1.5">Master Email</label><input id="email" class="field" type="email" autocomplete="username" placeholder="Enter master email" required></div>
-        <div><label class="block text-xs font-bold text-slate-600 mb-1.5">Password</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Enter password" required></div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Master Email</label>
+          <input id="email" class="field" type="email" autocomplete="username" placeholder="Enter master email" required>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Password</label>
+          <input id="password" class="field" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        </div>
         <div id="login-error" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-bold text-rose-700"></div>
-        <button id="login-btn" class="btn w-full bg-blue-600 hover:bg-blue-700 text-white" type="submit">LOGIN TO MASTER PANEL</button>
+        <button id="login-btn" class="btn w-full bg-blue-600 hover:bg-blue-700 text-white py-3" type="submit">LOGIN TO MASTER PANEL</button>
       </form>
       <p class="text-[11px] text-slate-400 text-center mt-5">Master access is checked using the Firestore <b>masters</b> collection.</p>
     </div>
   </section>
 
+  <!-- MAIN MASTER PANEL -->
   <main id="app-screen" class="hidden min-h-screen">
     <header class="bg-slate-950 text-white sticky top-0 z-20 shadow-lg">
       <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
-        <div><div class="text-[10px] tracking-[.2em] text-blue-300 font-extrabold">FXBET MOB CASH</div><h1 class="text-lg sm:text-xl font-extrabold">MASTER CONTROL PANEL</h1></div>
+        <div>
+          <div class="text-[10px] tracking-[.2em] text-blue-400 font-extrabold">FXBET MOB CASH</div>
+          <h1 class="text-lg sm:text-xl font-extrabold">MASTER CONTROL PANEL</h1>
+        </div>
         <button id="logout-btn" class="btn bg-white/10 hover:bg-white/20 text-white">Logout ↗</button>
       </div>
       <div class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
         <button class="navbtn active" data-view="overview">Overview</button>
-        <button class="navbtn" data-view="agents">Agents</button>
-        <button class="navbtn" data-view="transactions">Transactions</button>
-        <button class="navbtn" data-view="commissions">Commissions</button>
+        <button class="navbtn" data-view="agents">Agents & Mob Cash</button>
+        <button class="navbtn" data-view="transactions">Deposit / Withdrawal</button>
+        <button class="navbtn" data-view="commissions">Commissions & Balances</button>
       </div>
     </header>
 
     <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
       <div id="notice" class="hidden rounded-xl p-3 text-xs font-bold"></div>
+
+      <!-- OVERVIEW VIEW -->
       <section id="view-overview" class="space-y-5">
-        <div class="flex items-center justify-between gap-3"><div><h2 class="text-xl font-extrabold">Dashboard Overview</h2><p class="text-xs text-slate-500 mt-1">Master account summary</p></div><button id="refresh-btn" class="btn bg-white border border-slate-200 text-slate-700">↻ Refresh</button></div>
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold">Dashboard Overview</h2>
+            <p class="text-xs text-slate-500 mt-1">සියලුම Agent ගිණුම් සහ ගනුදෙනු සාරාංශය</p>
+          </div>
+          <button id="refresh-btn" class="btn bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">↻ Refresh</button>
+        </div>
+
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div class="card p-4"><p class="text-xs text-slate-500 font-bold">Total Agents</p><p id="stat-agents" class="text-2xl font-extrabold mt-2">—</p></div>
-          <div class="card p-4"><p class="text-xs text-slate-500 font-bold">Active Agents</p><p id="stat-active" class="text-2xl font-extrabold text-emerald-600 mt-2">—</p></div>
-          <div class="card p-4"><p class="text-xs text-slate-500 font-bold">Deposit Records</p><p id="stat-deposits" class="text-2xl font-extrabold mt-2">—</p></div>
-          <div class="card p-4"><p class="text-xs text-slate-500 font-bold">Commission Records</p><p id="stat-commissions" class="text-2xl font-extrabold mt-2">—</p></div>
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Total / Active Agents</p>
+            <p id="stat-agents" class="text-2xl font-extrabold mt-2">—</p>
+          </div>
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Total Agents Mob Cash</p>
+            <p id="stat-total-balance" class="text-xl font-extrabold text-blue-600 mt-2">—</p>
+          </div>
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Deposits / Withdrawals</p>
+            <p id="stat-tx-count" class="text-2xl font-extrabold mt-2">—</p>
+          </div>
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Total Commissions</p>
+            <p id="stat-commissions" class="text-xl font-extrabold text-emerald-600 mt-2">—</p>
+          </div>
         </div>
-        <div class="card p-4 sm:p-5"><div class="flex items-center justify-between mb-3"><h3 class="font-extrabold">Recent Agents</h3><button class="text-xs font-extrabold text-blue-600" data-goto="agents">View all →</button></div><div id="recent-agents" class="text-sm text-slate-400">Loading…</div></div>
-        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-900"><b>Important:</b> This panel manages Agent account access and displays Firebase records. The current Agent page keeps its Mob Cash balance in browser storage, so balance funding is not enabled here. A secure shared balance system needs a backend update first.</div>
+
+        <div class="card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold">Agent Balances & Commissions Quick View</h3>
+            <button class="text-xs font-extrabold text-blue-600" data-goto="agents">Manage Agents →</button>
+          </div>
+          <div id="recent-agents" class="text-sm text-slate-400">Loading…</div>
+        </div>
       </section>
 
+      <!-- AGENTS & MOB CASH VIEW -->
       <section id="view-agents" class="hidden space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3"><div><h2 class="text-xl font-extrabold">Agent Management</h2><p class="text-xs text-slate-500 mt-1">Create, view and control Agent accounts</p></div><button id="open-create" class="btn bg-blue-600 hover:bg-blue-700 text-white">＋ Create Agent</button></div>
-        <div id="create-panel" class="hidden card p-4 sm:p-5">
-          <div class="flex items-center justify-between mb-4"><h3 class="font-extrabold">Create New Agent</h3><button id="close-create" class="text-slate-400 text-xl">×</button></div>
-          <form id="create-agent-form" class="grid sm:grid-cols-2 gap-3">
-            <div><label class="block text-xs font-bold text-slate-600 mb-1.5">Agent Email</label><input id="agent-email" class="field" type="email" required placeholder="agent@example.com"></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1.5">Temporary Password</label><input id="agent-password" class="field" type="password" minlength="6" required placeholder="At least 6 characters"></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1.5">Agent EPOS / Code</label><input id="agent-epos" class="field" type="text" required placeholder="Example: FX-1185659"></div>
-            <div class="flex items-end"><button id="create-agent-btn" type="submit" class="btn w-full bg-slate-900 hover:bg-slate-800 text-white">Create Agent Account</button></div>
-          </form>
-          <p class="text-[11px] text-slate-500 mt-3">The Agent signs in using this email and temporary password. Share the password securely and ask them to change it if your account flow supports password changes.</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold">Agent Management & Mob Cash Top-Up</h2>
+            <p class="text-xs text-slate-500 mt-1">අලුත් Agentලා එකතු කිරීම, Active/Deactive කිරීම සහ Mob Cash මුදල් ලබාදීම</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="open-fund" class="btn bg-emerald-600 hover:bg-emerald-700 text-white">💸 Send Mob Cash</button>
+            <button id="open-create" class="btn bg-blue-600 hover:bg-blue-700 text-white">＋ Create Agent</button>
+          </div>
         </div>
-        <div class="card overflow-hidden"><div class="p-4 border-b border-slate-100 flex items-center justify-between"><h3 class="font-extrabold">All Agents</h3><span id="agent-count" class="text-xs text-slate-500">0 agents</span></div><div class="table-wrap"><table><thead><tr><th>Email</th><th>EPOS / Code</th><th>Status</th><th>UID</th><th>Action</th></tr></thead><tbody id="agents-table"><tr><td colspan="5" class="text-center text-slate-400">Loading…</td></tr></tbody></table></div></div>
+
+        <!-- SEND MOB CASH PANEL -->
+        <div id="fund-panel" class="hidden card p-4 sm:p-5 border-emerald-200 bg-emerald-50/30">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-extrabold text-emerald-900">Agent හට Mob Cash මුදල් ලබාදීම / වෙනස් කිරීම</h3>
+            <button id="close-fund" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
+          </div>
+          <form id="fund-agent-form" class="grid sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Select Agent</label>
+              <select id="fund-agent-uid" class="field" required>
+                <option value="">-- Agent කෙනෙකු තෝරන්න --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Action Type</label>
+              <select id="fund-type" class="field">
+                <option value="add">Add Mob Cash (+ එකතු කරන්න)</option>
+                <option value="deduct">Deduct Mob Cash (- අඩු කරන්න)</option>
+                <option value="limit">Update Daily Limit (Limit වෙනස් කරන්න)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Amount (LKR)</label>
+              <input id="fund-amount" class="field" type="number" min="1" step="any" required placeholder="50000">
+            </div>
+            <div class="sm:col-span-4 flex justify-end">
+              <button id="fund-agent-btn" type="submit" class="btn bg-emerald-600 hover:bg-emerald-700 text-white px-6">
+                Confirm & Update Mob Cash
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- CREATE AGENT PANEL -->
+        <div id="create-panel" class="hidden card p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-extrabold">අලුත් Agent ගිණුමක් සෑදීම</h3>
+            <button id="close-create" class="text-slate-400 hover:text-slate-700 text-xl font-bold">×</button>
+          </div>
+          <form id="create-agent-form" class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Agent Email</label>
+              <input id="agent-email" class="field" type="email" required placeholder="agent@example.com">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Temporary Password</label>
+              <input id="agent-password" class="field" type="password" minlength="6" required placeholder="At least 6 characters">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Agent EPOS / Code</label>
+              <input id="agent-epos" class="field" type="text" required placeholder="Example: FX-1185659">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Initial Mob Cash Balance (LKR)</label>
+              <input id="agent-initial-balance" class="field" type="number" min="0" value="0" required placeholder="0">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Mob Cash Limit (LKR)</label>
+              <input id="agent-limit" class="field" type="number" min="1000" value="100000" required placeholder="100000">
+            </div>
+            <div class="flex items-end">
+              <button id="create-agent-btn" type="submit" class="btn w-full bg-slate-900 hover:bg-slate-800 text-white py-3">
+                Create Agent Account
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ALL AGENTS TABLE -->
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-extrabold">All Agents</h3>
+            <span id="agent-count" class="text-xs font-bold text-slate-500">0 agents</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Agent Email</th>
+                  <th>EPOS / Code</th>
+                  <th>Mob Cash Balance</th>
+                  <th>Limit</th>
+                  <th>Total Commission</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="agents-table">
+                <tr><td colspan="7" class="text-center text-slate-400">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
+      <!-- TRANSACTIONS VIEW (DEPOSIT & WITHDRAWAL) -->
       <section id="view-transactions" class="hidden space-y-4">
-        <div><h2 class="text-xl font-extrabold">Deposit Transactions</h2><p class="text-xs text-slate-500 mt-1">Deposit records saved by Agents</p></div>
-        <div class="card overflow-hidden"><div class="table-wrap"><table><thead><tr><th>Profile ID</th><th>Amount (LKR)</th><th>Transaction ID</th><th>Agent UID</th><th>Date</th></tr></thead><tbody id="transactions-table"><tr><td colspan="5" class="text-center text-slate-400">Loading…</td></tr></tbody></table></div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold">All Deposit & Withdrawal Transactions</h2>
+            <p class="text-xs text-slate-500 mt-1">සියලුම Agentලා විසින් සිදු කළ Deposit සහ Withdrawal ගනුදෙනු</p>
+          </div>
+          <div class="flex gap-2">
+            <select id="tx-filter" class="field py-2 text-xs font-bold w-44">
+              <option value="ALL">All Transactions</option>
+              <option value="Deposit">Deposits Only</option>
+              <option value="Withdrawal">Withdrawals Only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Total Deposits Volume</p>
+            <p id="tx-total-dep" class="text-lg font-extrabold text-emerald-700 mt-1">LKR 0.00</p>
+          </div>
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Total Withdrawals Volume</p>
+            <p id="tx-total-wd" class="text-lg font-extrabold text-blue-700 mt-1">LKR 0.00</p>
+          </div>
+          <div class="card p-4 col-span-2 sm:col-span-1">
+            <p class="text-xs text-slate-500 font-bold">Total Transactions Count</p>
+            <p id="tx-total-cnt" class="text-lg font-extrabold mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Transaction ID</th>
+                  <th>Player ID</th>
+                  <th>Withdrawal Code</th>
+                  <th>Amount (LKR)</th>
+                  <th>Agent (Email / EPOS)</th>
+                  <th>Date & Time</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-table">
+                <tr><td colspan="7" class="text-center text-slate-400">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <section id="view-commissions" class="hidden space-y-4">
-        <div><h2 class="text-xl font-extrabold">Commission Records</h2><p class="text-xs text-slate-500 mt-1">Deposit and withdrawal commission records</p></div>
-        <div class="grid grid-cols-2 gap-3"><div class="card p-4"><p class="text-xs text-slate-500 font-bold">Total Commission</p><p id="total-commission" class="text-xl font-extrabold mt-2">LKR 0.00</p></div><div class="card p-4"><p class="text-xs text-slate-500 font-bold">Records</p><p id="commission-count" class="text-xl font-extrabold mt-2">0</p></div></div>
-        <div class="card overflow-hidden"><div class="table-wrap"><table><thead><tr><th>Type</th><th>Player ID</th><th>Amount</th><th>Rate</th><th>Commission</th><th>Agent UID</th><th>Date</th></tr></thead><tbody id="commissions-table"><tr><td colspan="7" class="text-center text-slate-400">Loading…</td></tr></tbody></table></div></div>
+      <!-- COMMISSIONS & BALANCES VIEW -->
+      <section id="view-commissions" class="hidden space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold">Agent Commissions & Balances Summary</h2>
+          <p class="text-xs text-slate-500 mt-1">එක් එක් Agent ගේ Commission සහ Mob Cash Balance විස්තර</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Total Combined Commission</p>
+            <p id="total-commission" class="text-xl font-extrabold text-emerald-700 mt-2">LKR 0.00</p>
+          </div>
+          <div class="card p-4">
+            <p class="text-xs text-slate-500 font-bold">Deposit Commission (5%)</p>
+            <p id="total-dep-commission" class="text-xl font-extrabold mt-2">LKR 0.00</p>
+          </div>
+          <div class="card p-4 col-span-2 sm:col-span-1">
+            <p class="text-xs text-slate-500 font-bold">Withdrawal Commission (2%)</p>
+            <p id="total-wd-commission" class="text-xl font-extrabold mt-2">LKR 0.00</p>
+          </div>
+        </div>
+
+        <!-- AGENT-WISE SUMMARY TABLE -->
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-100">
+            <h3 class="font-extrabold">Agent-wise Balance & Commission Breakdown</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Agent Email</th>
+                  <th>EPOS</th>
+                  <th>Current Mob Cash Balance</th>
+                  <th>Deposit Com (5%)</th>
+                  <th>Withdrawal Com (2%)</th>
+                  <th>Total Commission</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="agent-summary-table">
+                <tr><td colspan="7" class="text-center text-slate-400">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- DETAILED COMMISSION LOGS -->
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-100">
+            <h3 class="font-extrabold">All Commission Records</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Transaction ID</th>
+                  <th>Player ID</th>
+                  <th>Amount</th>
+                  <th>Rate</th>
+                  <th>Commission</th>
+                  <th>Agent</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="commissions-table">
+                <tr><td colspan="8" class="text-center text-slate-400">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
+
       <footer class="text-center text-[10px] text-slate-400 py-3">FXBET MOB CASH • MASTER PANEL</footer>
     </div>
   </main>
@@ -100,7 +348,7 @@
   <script type="module">
     import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+    import { getFirestore, doc, getDoc, getDocs, collection, setDoc, updateDoc, addDoc, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
     const firebaseConfig = {
       apiKey: 'AIzaSyCBRgFWPwZuxR4IT1rWciEyz4aZ-8CeE6E',
@@ -115,7 +363,6 @@
     const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    // A second Firebase app creates Agent Auth users without signing the Master out.
     const secondaryApp = initializeApp(firebaseConfig, 'AgentAccountCreator');
     const secondaryAuth = getAuth(secondaryApp);
 
@@ -123,120 +370,389 @@
     let currentMasterUid = null;
     let cachedAgents = [];
     let cachedDeposits = [];
+    let cachedWithdrawals = [];
     let cachedCommissions = [];
 
-    function showNotice(message, good=false) {
+    function showNotice(message, good = false) {
       const el = $('notice');
       el.textContent = message;
       el.className = `rounded-xl p-3 text-xs font-bold ${good ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' : 'bg-rose-50 border border-rose-200 text-rose-700'}`;
       el.classList.remove('hidden');
-      window.scrollTo({top:0,behavior:'smooth'});
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function money(value) { return 'LKR ' + Number(value || 0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-    function safe(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-    function dateText(value) { try { return value?.toDate ? value.toDate().toLocaleString() : '—'; } catch { return '—'; } }
-    function setLoggedIn(yes) { $('login-screen').classList.toggle('hidden',yes); $('app-screen').classList.toggle('hidden',!yes); }
+
+    function money(value) {
+      return 'LKR ' + Number(value || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function safe(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function dateText(value) {
+      try { return value?.toDate ? value.toDate().toLocaleString() : '—'; } catch { return '—'; }
+    }
+
+    function setLoggedIn(yes) {
+      $('login-screen').classList.toggle('hidden', yes);
+      $('app-screen').classList.toggle('hidden', !yes);
+    }
+
+    function getAgentLabel(uid) {
+      const agent = cachedAgents.find(a => a.uid === uid);
+      if (!agent) return uid || '—';
+      return `${agent.email || 'Agent'} (${agent.epos || agent.agentEpos || 'No EPOS'})`;
+    }
 
     async function verifyMaster(user) {
-      const snap = await getDoc(doc(db,'masters',user.uid));
+      const snap = await getDoc(doc(db, 'masters', user.uid));
       return snap.exists() && snap.data()?.active === true && snap.data()?.role === 'master';
     }
 
     $('login-form').addEventListener('submit', async e => {
       e.preventDefault();
       $('login-error').classList.add('hidden');
-      $('login-btn').disabled = true; $('login-btn').textContent = 'Checking…';
+      $('login-btn').disabled = true;
+      $('login-btn').textContent = 'Checking…';
       try {
-        const cred = await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);
+        const cred = await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value);
         if (!(await verifyMaster(cred.user))) {
           await signOut(auth);
           throw new Error('මෙම ගිණුමට Master අවසරය නැත. masters collection එක පරීක්ෂා කරන්න.');
         }
         currentMasterUid = cred.user.uid;
-        $('login-form').reset(); setLoggedIn(true); await loadAll();
+        $('login-form').reset();
+        setLoggedIn(true);
+        await loadAll();
       } catch (err) {
         $('login-error').textContent = err.message || 'Login failed.';
         $('login-error').classList.remove('hidden');
-      } finally { $('login-btn').disabled = false; $('login-btn').textContent = 'LOGIN TO MASTER PANEL'; }
+      } finally {
+        $('login-btn').disabled = false;
+        $('login-btn').textContent = 'LOGIN TO MASTER PANEL';
+      }
     });
 
     onAuthStateChanged(auth, async user => {
       if (!user) { currentMasterUid = null; setLoggedIn(false); return; }
       try {
-        if (await verifyMaster(user)) { currentMasterUid = user.uid; setLoggedIn(true); await loadAll(); }
-        else { await signOut(auth); setLoggedIn(false); }
-      } catch (err) { console.error(err); setLoggedIn(false); $('login-error').textContent = 'Master access check failed. Firestore Rules පරීක්ෂා කරන්න.'; $('login-error').classList.remove('hidden'); }
+        if (await verifyMaster(user)) {
+          currentMasterUid = user.uid;
+          setLoggedIn(true);
+          await loadAll();
+        } else {
+          await signOut(auth);
+          setLoggedIn(false);
+        }
+      } catch (err) {
+        console.error(err);
+        setLoggedIn(false);
+        $('login-error').textContent = 'Master access check failed. Firestore Rules පරීක්ෂා කරන්න.';
+        $('login-error').classList.remove('hidden');
+      }
     });
 
     $('logout-btn').addEventListener('click', async () => { await signOut(auth); setLoggedIn(false); });
     $('refresh-btn').addEventListener('click', loadAll);
+    $('tx-filter').addEventListener('change', renderTransactions);
     document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
     document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.goto)));
+
     function switchView(name) {
-      ['overview','agents','transactions','commissions'].forEach(v => $('view-'+v).classList.toggle('hidden',v!==name));
-      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active',b.dataset.view===name));
+      ['overview', 'agents', 'transactions', 'commissions'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
       $('notice').classList.add('hidden');
     }
-    $('open-create').addEventListener('click', () => $('create-panel').classList.remove('hidden'));
+
+    $('open-create').addEventListener('click', () => {
+      $('fund-panel').classList.add('hidden');
+      $('create-panel').classList.remove('hidden');
+    });
     $('close-create').addEventListener('click', () => $('create-panel').classList.add('hidden'));
+
+    $('open-fund').addEventListener('click', () => {
+      $('create-panel').classList.add('hidden');
+      $('fund-panel').classList.remove('hidden');
+    });
+    $('close-fund').addEventListener('click', () => $('fund-panel').classList.add('hidden'));
 
     async function loadAll() {
       if (!currentMasterUid) return;
-      $('refresh-btn').disabled = true; $('refresh-btn').textContent = 'Loading…';
+      $('refresh-btn').disabled = true;
+      $('refresh-btn').textContent = 'Loading…';
       try {
-        const [agentSnap,depositSnap,commissionSnap] = await Promise.all([
-          getDocs(collection(db,'agents')), getDocs(collection(db,'deposits')), getDocs(collection(db,'commissions'))
+        const [agentSnap, depositSnap, withdrawalSnap, commissionSnap] = await Promise.all([
+          getDocs(collection(db, 'agents')),
+          getDocs(collection(db, 'deposits')),
+          getDocs(collection(db, 'withdrawals')),
+          getDocs(collection(db, 'commissions'))
         ]);
-        cachedAgents = agentSnap.docs.map(d=>({uid:d.id,...d.data()}));
-        cachedDeposits = depositSnap.docs.map(d=>({id:d.id,...d.data()}));
-        cachedCommissions = commissionSnap.docs.map(d=>({id:d.id,...d.data()}));
+        cachedAgents = agentSnap.docs.map(d => ({ uid: d.id, ...d.data() }));
+        cachedDeposits = depositSnap.docs.map(d => ({ id: d.id, txType: 'Deposit', ...d.data() }));
+        cachedWithdrawals = withdrawalSnap.docs.map(d => ({ id: d.id, txType: 'Withdrawal', ...d.data() }));
+        cachedCommissions = commissionSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderAll();
       } catch (err) {
-        console.error(err); showNotice('දත්ත ලබාගත නොහැක. Firestore Security Rules යාවත්කාලීන කර Publish කර තිබේද බලන්න. '+(err.code||err.message));
-      } finally { $('refresh-btn').disabled = false; $('refresh-btn').textContent = '↻ Refresh'; }
-    }
-    function renderAll() {
-      const active = cachedAgents.filter(a=>a.active===true).length;
-      $('stat-agents').textContent = cachedAgents.length;
-      $('stat-active').textContent = active;
-      $('stat-deposits').textContent = cachedDeposits.length;
-      $('stat-commissions').textContent = cachedCommissions.length;
-      $('agent-count').textContent = `${cachedAgents.length} agents`;
-      $('recent-agents').innerHTML = cachedAgents.slice(0,5).map(a=>`<div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 last:border-0"><div class="min-w-0"><div class="font-bold text-slate-700 text-xs truncate">${safe(a.email||'No email saved')}</div><div class="text-[10px] text-slate-400">${safe(a.epos||a.agentEpos||a.uid)}</div></div><span class="pill ${a.active===true?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${a.active===true?'ACTIVE':'INACTIVE'}</span></div>`).join('') || '<p class="text-sm text-slate-400">No Agent accounts found.</p>';
-      $('agents-table').innerHTML = cachedAgents.map(a=>`<tr><td class="font-bold">${safe(a.email||'—')}</td><td>${safe(a.epos||a.agentEpos||'—')}</td><td><span class="pill ${a.active===true?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${a.active===true?'ACTIVE':'INACTIVE'}</span></td><td class="font-mono text-[10px]">${safe(a.uid)}</td><td><button class="btn ${a.active===true?'bg-rose-50 text-rose-700':'bg-emerald-50 text-emerald-700'}" data-toggle-agent="${safe(a.uid)}" data-active="${a.active===true}">${a.active===true?'Deactivate':'Activate'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="text-center text-slate-400">No Agent accounts found.</td></tr>';
-      $('transactions-table').innerHTML = cachedDeposits.slice().sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(d=>`<tr><td class="font-bold">${safe(d.profileId||'—')}</td><td>${money(d.amount)}</td><td>${safe(d.transactionId||'—')}</td><td class="font-mono text-[10px]">${safe(d.agentUid||'—')}</td><td>${safe(dateText(d.createdAt))}</td></tr>`).join('') || '<tr><td colspan="5" class="text-center text-slate-400">No deposit records.</td></tr>';
-      const total = cachedCommissions.reduce((s,c)=>s+Number(c.commissionAmount||0),0);
-      $('total-commission').textContent = money(total); $('commission-count').textContent = cachedCommissions.length;
-      $('commissions-table').innerHTML = cachedCommissions.slice().sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).map(c=>`<tr><td class="font-bold">${safe(c.type||'—')}</td><td>${safe(c.playerId||'—')}</td><td>${money(c.amount)}</td><td>${(Number(c.rate||0)*100).toFixed(0)}%</td><td class="font-bold text-emerald-700">${money(c.commissionAmount)}</td><td class="font-mono text-[10px]">${safe(c.agentUid||'—')}</td><td>${safe(dateText(c.createdAt))}</td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No commission records.</td></tr>';
-      document.querySelectorAll('[data-toggle-agent]').forEach(btn=>btn.addEventListener('click',()=>toggleAgent(btn.dataset.toggleAgent,btn.dataset.active==='true')));
+        console.error(err);
+        showNotice('දත්ත ලබාගත නොහැක. Firestore Security Rules යාවත්කාලීන කර Publish කර තිබේද බලන්න. ' + (err.code || err.message));
+      } finally {
+        $('refresh-btn').disabled = false;
+        $('refresh-btn').textContent = '↻ Refresh';
+      }
     }
 
-    async function toggleAgent(uid,wasActive) {
+    function getAgentCommissions(uid) {
+      const list = cachedCommissions.filter(c => c.agentUid === uid);
+      const dep = list.filter(c => c.type === 'Deposit').reduce((s, c) => s + Number(c.commissionAmount || 0), 0);
+      const wd = list.filter(c => c.type === 'Withdrawal').reduce((s, c) => s + Number(c.commissionAmount || 0), 0);
+      return { dep, wd, total: dep + wd };
+    }
+
+    function renderAll() {
+      const activeCount = cachedAgents.filter(a => a.active === true).length;
+      const totalAgentBalance = cachedAgents.reduce((s, a) => s + Number(a.balance || 0), 0);
+      const totalCommission = cachedCommissions.reduce((s, c) => s + Number(c.commissionAmount || 0), 0);
+
+      $('stat-agents').textContent = `${cachedAgents.length} / ${activeCount} Active`;
+      $('stat-total-balance').textContent = money(totalAgentBalance);
+      $('stat-tx-count').textContent = `${cachedDeposits.length} Dep / ${cachedWithdrawals.length} Wd`;
+      $('stat-commissions').textContent = money(totalCommission);
+      $('agent-count').textContent = `${cachedAgents.length} agents`;
+
+      // Populate Fund Dropdown
+      const fundSelect = $('fund-agent-uid');
+      const prevSelected = fundSelect.value;
+      fundSelect.innerHTML = '<option value="">-- Agent කෙනෙකු තෝරන්න --</option>' +
+        cachedAgents.map(a => `<option value="${safe(a.uid)}">${safe(a.email)} (${safe(a.epos || 'No EPOS')}) — Bal: ${money(a.balance || 0)}</option>`).join('');
+      if (prevSelected) fundSelect.value = prevSelected;
+
+      // Overview Quick List
+      $('recent-agents').innerHTML = cachedAgents.map(a => {
+        const com = getAgentCommissions(a.uid);
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 text-xs">${safe(a.email || 'No email')} <span class="text-slate-400 font-normal">(${safe(a.epos || '—')})</span></div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Balance: <b class="text-blue-700">${money(a.balance || 0)}</b> • Commission: <b class="text-emerald-700">${money(com.total)}</b></div>
+            </div>
+            <span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'INACTIVE'}</span>
+          </div>
+        `;
+      }).join('') || '<p class="text-sm text-slate-400">No Agent accounts found.</p>';
+
+      // Agents Table
+      $('agents-table').innerHTML = cachedAgents.map(a => {
+        const com = getAgentCommissions(a.uid);
+        return `
+          <tr>
+            <td class="font-bold text-slate-900">${safe(a.email || '—')}</td>
+            <td>${safe(a.epos || a.agentEpos || '—')}</td>
+            <td class="font-extrabold text-blue-700">${money(a.balance || 0)}</td>
+            <td>${money(a.limit || 100000)}</td>
+            <td class="font-bold text-emerald-700">${money(com.total)}</td>
+            <td><span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'INACTIVE'}</span></td>
+            <td>
+              <div class="flex items-center gap-1.5">
+                <button class="btn bg-blue-50 hover:bg-blue-100 text-blue-700" data-quick-fund="${safe(a.uid)}">+ Mob Cash</button>
+                <button class="btn ${a.active === true ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}" data-toggle-agent="${safe(a.uid)}" data-active="${a.active === true}">
+                  ${a.active === true ? 'Deactivate' : 'Activate'}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No Agent accounts found.</td></tr>';
+
+      document.querySelectorAll('[data-toggle-agent]').forEach(btn =>
+        btn.addEventListener('click', () => toggleAgent(btn.dataset.toggleAgent, btn.dataset.active === 'true'))
+      );
+      document.querySelectorAll('[data-quick-fund]').forEach(btn =>
+        btn.addEventListener('click', () => {
+          $('create-panel').classList.add('hidden');
+          $('fund-panel').classList.remove('hidden');
+          $('fund-agent-uid').value = btn.dataset.quickFund;
+          $('fund-type').value = 'add';
+          $('fund-amount').focus();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        })
+      );
+
+      renderTransactions();
+      renderCommissions();
+    }
+
+    function renderTransactions() {
+      const filter = $('tx-filter').value;
+      const allTx = [...cachedDeposits, ...cachedWithdrawals].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      const filtered = filter === 'ALL' ? allTx : allTx.filter(t => t.txType === filter);
+
+      const depVol = cachedDeposits.reduce((s, d) => s + Number(d.amount || 0), 0);
+      const wdVol = cachedWithdrawals.reduce((s, w) => s + Number(w.amount || 0), 0);
+      $('tx-total-dep').textContent = money(depVol);
+      $('tx-total-wd').textContent = money(wdVol);
+      $('tx-total-cnt').textContent = allTx.length;
+
+      $('transactions-table').innerHTML = filtered.map(t => {
+        const isDep = t.txType === 'Deposit';
+        return `
+          <tr>
+            <td><span class="pill ${isDep ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${safe(t.txType)}</span></td>
+            <td class="font-mono text-[11px] font-bold">${safe(t.transactionId || t.id)}</td>
+            <td class="font-bold">${safe(t.profileId || t.playerId || '—')}</td>
+            <td class="font-mono text-[11px]">${safe(t.withdrawalCode || '—')}</td>
+            <td class="font-extrabold ${isDep ? 'text-emerald-700' : 'text-blue-700'}">${money(t.amount)}</td>
+            <td class="text-xs">${safe(getAgentLabel(t.agentUid))}</td>
+            <td>${safe(dateText(t.createdAt))}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No transactions found.</td></tr>';
+    }
+
+    function renderCommissions() {
+      const depComTotal = cachedCommissions.filter(c => c.type === 'Deposit').reduce((s, c) => s + Number(c.commissionAmount || 0), 0);
+      const wdComTotal = cachedCommissions.filter(c => c.type === 'Withdrawal').reduce((s, c) => s + Number(c.commissionAmount || 0), 0);
+      $('total-commission').textContent = money(depComTotal + wdComTotal);
+      $('total-dep-commission').textContent = money(depComTotal);
+      $('total-wd-commission').textContent = money(wdComTotal);
+
+      $('agent-summary-table').innerHTML = cachedAgents.map(a => {
+        const com = getAgentCommissions(a.uid);
+        return `
+          <tr>
+            <td class="font-bold">${safe(a.email || '—')}</td>
+            <td>${safe(a.epos || '—')}</td>
+            <td class="font-extrabold text-blue-700">${money(a.balance || 0)}</td>
+            <td class="text-emerald-700 font-semibold">${money(com.dep)}</td>
+            <td class="text-blue-700 font-semibold">${money(com.wd)}</td>
+            <td class="font-extrabold text-slate-900">${money(com.total)}</td>
+            <td><span class="pill ${a.active === true ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${a.active === true ? 'ACTIVE' : 'INACTIVE'}</span></td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="7" class="text-center text-slate-400">No agents found.</td></tr>';
+
+      $('commissions-table').innerHTML = cachedCommissions
+        .slice()
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+        .map(c => `
+          <tr>
+            <td><span class="pill ${c.type === 'Deposit' ? 'bg-emerald-100 text-emerald-700' : 'bg-blue-100 text-blue-700'}">${safe(c.type || '—')}</span></td>
+            <td class="font-mono text-[11px]">${safe(c.transactionId || c.id)}</td>
+            <td class="font-bold">${safe(c.playerId || '—')}</td>
+            <td>${money(c.amount)}</td>
+            <td>${(Number(c.rate || 0) * 100).toFixed(0)}%</td>
+            <td class="font-bold text-emerald-700">${money(c.commissionAmount)}</td>
+            <td class="text-xs">${safe(getAgentLabel(c.agentUid))}</td>
+            <td>${safe(dateText(c.createdAt))}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="8" class="text-center text-slate-400">No commission records.</td></tr>';
+    }
+
+    // Active / Deactivate Agent
+    async function toggleAgent(uid, wasActive) {
       if (!currentMasterUid) return;
       const action = wasActive ? 'deactivate' : 'activate';
       if (!confirm(`මෙම Agent ගිණුම ${action} කරන්නද?`)) return;
       try {
-        await updateDoc(doc(db,'agents',uid),{active:!wasActive,updatedAt:serverTimestamp(),updatedBy:currentMasterUid});
-        showNotice(`Agent ${action} කළා.`,true); await loadAll();
-      } catch(err) { showNotice('Agent status වෙනස් කළ නොහැක. Rules පරීක්ෂා කරන්න. '+(err.code||err.message)); }
+        await updateDoc(doc(db, 'agents', uid), {
+          active: !wasActive,
+          updatedAt: serverTimestamp(),
+          updatedBy: currentMasterUid
+        });
+        showNotice(`Agent ගිණුම සාර්ථකව ${action} කළා.`, true);
+        await loadAll();
+      } catch (err) {
+        showNotice('Agent status වෙනස් කළ නොහැක: ' + (err.code || err.message));
+      }
     }
 
-    $('create-agent-form').addEventListener('submit',async e=>{
-      e.preventDefault(); if (!currentMasterUid) return;
-      const email=$('agent-email').value.trim(); const password=$('agent-password').value; const epos=$('agent-epos').value.trim();
-      $('create-agent-btn').disabled=true; $('create-agent-btn').textContent='Creating…';
-      let newUid=null;
+    // Send / Update Mob Cash Balance
+    $('fund-agent-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!currentMasterUid) return;
+      const uid = $('fund-agent-uid').value;
+      const type = $('fund-type').value;
+      const amount = Number($('fund-amount').value);
+
+      if (!uid || !Number.isFinite(amount) || amount <= 0) return;
+      const targetAgent = cachedAgents.find(a => a.uid === uid);
+      if (!targetAgent) return;
+
+      if (type === 'deduct' && Number(targetAgent.balance || 0) < amount) {
+        showNotice('Agent ගේ වත්මන් Mob Cash Balance එකට වඩා වැඩි මුදලක් අඩු කළ නොහැක.');
+        return;
+      }
+
+      $('fund-agent-btn').disabled = true;
+      $('fund-agent-btn').textContent = 'Updating...';
+
       try {
-        const credential=await createUserWithEmailAndPassword(secondaryAuth,email,password);
-        newUid=credential.user.uid;
-        await setDoc(doc(db,'agents',newUid),{email,epos,active:true,role:'agent',createdAt:serverTimestamp(),createdBy:currentMasterUid});
+        const agentRef = doc(db, 'agents', uid);
+        if (type === 'add') {
+          await updateDoc(agentRef, { balance: increment(amount), updatedAt: serverTimestamp(), updatedBy: currentMasterUid });
+          await addDoc(collection(db, 'agent_transfers'), {
+            agentUid: uid, type: 'TOPUP', amount, masterUid: currentMasterUid, createdAt: serverTimestamp()
+          });
+          showNotice(`${targetAgent.email} හට ${money(amount)} Mob Cash සාර්ථකව ලබා දුන්නා.`, true);
+        } else if (type === 'deduct') {
+          await updateDoc(agentRef, { balance: increment(-amount), updatedAt: serverTimestamp(), updatedBy: currentMasterUid });
+          await addDoc(collection(db, 'agent_transfers'), {
+            agentUid: uid, type: 'DEDUCT', amount, masterUid: currentMasterUid, createdAt: serverTimestamp()
+          });
+          showNotice(`${targetAgent.email} ගෙන් ${money(amount)} Mob Cash අඩු කළා.`, true);
+        } else if (type === 'limit') {
+          await updateDoc(agentRef, { limit: amount, updatedAt: serverTimestamp(), updatedBy: currentMasterUid });
+          showNotice(`${targetAgent.email} ගේ Limit එක ${money(amount)} ලෙස යාවත්කාලීන කළා.`, true);
+        }
+        $('fund-agent-form').reset();
+        $('fund-panel').classList.add('hidden');
+        await loadAll();
+      } catch (err) {
+        showNotice('Mob Cash යාවත්කාලීන කිරීමට නොහැකි විය: ' + (err.code || err.message));
+      } finally {
+        $('fund-agent-btn').disabled = false;
+        $('fund-agent-btn').textContent = 'Confirm & Update Mob Cash';
+      }
+    });
+
+    // Create New Agent
+    $('create-agent-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!currentMasterUid) return;
+      const email = $('agent-email').value.trim();
+      const password = $('agent-password').value;
+      const epos = $('agent-epos').value.trim();
+      const initialBalance = Number($('agent-initial-balance').value || 0);
+      const limit = Number($('agent-limit').value || 100000);
+
+      $('create-agent-btn').disabled = true;
+      $('create-agent-btn').textContent = 'Creating…';
+      let newUid = null;
+      try {
+        const credential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
+        newUid = credential.user.uid;
+        await setDoc(doc(db, 'agents', newUid), {
+          email,
+          epos,
+          balance: initialBalance,
+          limit,
+          active: true,
+          role: 'agent',
+          createdAt: serverTimestamp(),
+          createdBy: currentMasterUid
+        });
         await signOut(secondaryAuth);
-        $('create-agent-form').reset(); $('create-panel').classList.add('hidden');
-        showNotice('Agent account එක සාර්ථකව සෑදුවා. UID: '+newUid,true); await loadAll();
-      } catch(err) {
-        if (newUid) showNotice('Authentication account එක සෑදුණා, නමුත් agents document එක සුරැකුණේ නැහැ. UID: '+newUid+' | '+(err.code||err.message));
-        else showNotice('Agent account එක සෑදිය නොහැක. '+(err.code||err.message));
-      } finally { try { if(secondaryAuth.currentUser) await signOut(secondaryAuth); } catch(e){} $('create-agent-btn').disabled=false; $('create-agent-btn').textContent='Create Agent Account'; }
+        $('create-agent-form').reset();
+        $('create-panel').classList.add('hidden');
+        showNotice(`අලුත් Agent ගිණුම සාර්ථකව සෑදුවා (${email} | Initial Balance: ${money(initialBalance)})`, true);
+        await loadAll();
+      } catch (err) {
+        if (newUid) showNotice('Auth account එක සෑදුණා, නමුත් agents document එක සුරැකුණේ නැහැ. ' + (err.code || err.message));
+        else showNotice('Agent account එක සෑදිය නොහැක: ' + (err.code || err.message));
+      } finally {
+        try { if (secondaryAuth.currentUser) await signOut(secondaryAuth); } catch (e) {}
+        $('create-agent-btn').disabled = false;
+        $('create-agent-btn').textContent = 'Create Agent Account';
+      }
     });
   </script>
 </body>
