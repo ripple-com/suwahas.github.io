@@ -83,6 +83,10 @@
             <span>Commissions & Balances</span>
             <span class="text-xs opacity-75">→</span>
           </button>
+          <button type="button" class="side-nav-btn" data-view="devicelocks">
+            <span>Device Locks</span>
+            <span class="text-xs opacity-75">→</span>
+          </button>
         </nav>
       </div>
 
@@ -395,6 +399,56 @@
         </div>
       </section>
 
+      <!-- DEVICE LOCKS VIEW -->
+      <section id="view-devicelocks" class="hidden space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold">Device Lock / Unlock Control</h2>
+          <p class="text-xs text-slate-500 mt-1">Lock or unlock app access by Device ID</p>
+        </div>
+
+        <div class="card p-4 sm:p-5">
+          <h3 class="font-extrabold mb-3">Add / Lock Device</h3>
+          <form id="device-lock-form" class="grid sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Device ID</label>
+              <input id="lock-device-id" class="field font-mono" type="text" required placeholder="e.g. 9f8a7b6c5d4e3f2a">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1.5">Friend / User Note</label>
+              <input id="lock-device-note" class="field" type="text" placeholder="e.g. Kasun Phone">
+            </div>
+            <div class="flex items-end">
+              <button id="add-lock-btn" type="submit" class="btn w-full bg-rose-600 hover:bg-rose-700 text-white py-3">
+                Lock Device
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-extrabold">Managed Devices</h3>
+            <span id="device-lock-count" class="text-xs font-bold text-slate-500">0 devices</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Note</th>
+                  <th>Status</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="device-locks-table">
+                <tr><td colspan="5" class="text-center text-slate-400">Loading…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <footer class="text-center text-[10px] text-slate-400 py-3">FXBET MOB CASH • MASTER PANEL</footer>
     </div>
   </main>
@@ -486,13 +540,15 @@
     let cachedDeposits = [];
     let cachedWithdrawals = [];
     let cachedCommissions = [];
+    let cachedDeviceLocks = [];
     let agentStatusFilter = 'ALL';
 
     const VIEW_TITLES = {
       overview: 'Overview',
       agents: 'Agents & Mob Cash',
       transactions: 'Deposit / Withdrawal',
-      commissions: 'Commissions & Balances'
+      commissions: 'Commissions & Balances',
+      devicelocks: 'Device Locks'
     };
 
     function openSideMenu() {
@@ -831,7 +887,7 @@
     });
 
     function switchView(name, fromSideMenu = false) {
-      ['overview', 'agents', 'transactions', 'commissions'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
+      ['overview', 'agents', 'transactions', 'commissions', 'devicelocks'].forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
       document.querySelectorAll('.side-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === name));
       if ($('active-page-title')) $('active-page-title').textContent = VIEW_TITLES[name] || 'Master Panel';
       $('notice').classList.add('hidden');
@@ -855,16 +911,18 @@
       $('refresh-btn').disabled = true;
       $('refresh-btn').textContent = 'Loading…';
       try {
-        const [agentSnap, depositSnap, withdrawalSnap, commissionSnap] = await Promise.all([
+        const [agentSnap, depositSnap, withdrawalSnap, commissionSnap, lockSnap] = await Promise.all([
           getDocs(collection(db, 'agents')),
           getDocs(collection(db, 'deposits')),
           getDocs(collection(db, 'withdrawals')),
-          getDocs(collection(db, 'commissions'))
+          getDocs(collection(db, 'commissions')),
+          getDocs(collection(db, 'device_locks'))
         ]);
         cachedAgents = agentSnap.docs.map(d => ({ uid: d.id, ...d.data() }));
         cachedDeposits = depositSnap.docs.map(d => ({ id: d.id, txType: 'Deposit', ...d.data() }));
         cachedWithdrawals = withdrawalSnap.docs.map(d => ({ id: d.id, txType: 'Withdrawal', ...d.data() }));
         cachedCommissions = commissionSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        cachedDeviceLocks = lockSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderAll();
       } catch (err) {
         console.error(err);
@@ -911,6 +969,7 @@
       renderAgentsTable();
       renderTransactions();
       renderCommissions();
+      renderDeviceLocks();
     }
 
     function renderAgentsTable() {
@@ -1029,6 +1088,92 @@
           </tr>
         `).join('') || '<tr><td colspan="8" class="text-center text-slate-400">No commission records.</td></tr>';
     }
+
+    function renderDeviceLocks() {
+      $('device-lock-count').textContent = `${cachedDeviceLocks.length} devices`;
+      $('device-locks-table').innerHTML = cachedDeviceLocks.map(item => {
+        const isLocked = item.locked === true;
+        return `
+          <tr>
+            <td class="font-mono text-xs font-bold text-slate-900">${safe(item.deviceId || item.id)}</td>
+            <td>${safe(item.note || '—')}</td>
+            <td><span class="pill ${isLocked ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${isLocked ? 'LOCKED' : 'UNLOCKED'}</span></td>
+            <td>${safe(dateText(item.updatedAt))}</td>
+            <td>
+              <div class="flex items-center gap-1.5">
+                <button class="btn ${isLocked ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-900'}" data-toggle-lock="${safe(item.id)}" data-locked="${isLocked}">
+                  ${isLocked ? 'Unlock' : 'Lock'}
+                </button>
+                <button class="btn bg-slate-100 hover:bg-slate-200 text-slate-700" data-remove-lock="${safe(item.id)}">
+                  Remove
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="5" class="text-center text-slate-400">No devices added yet.</td></tr>';
+
+      document.querySelectorAll('[data-toggle-lock]').forEach(btn =>
+        btn.addEventListener('click', () => setDeviceLockState(btn.dataset.toggleLock, btn.dataset.locked !== 'true'))
+      );
+      document.querySelectorAll('[data-remove-lock]').forEach(btn =>
+        btn.addEventListener('click', () => removeDeviceLockDoc(btn.dataset.removeLock))
+      );
+    }
+
+    async function setDeviceLockState(deviceId, lockValue) {
+      if (!currentMasterUid || !deviceId) return;
+      const cleanId = String(deviceId).trim().toLowerCase();
+      try {
+        await setDoc(doc(db, 'device_locks', cleanId), {
+          deviceId: cleanId,
+          locked: Boolean(lockValue),
+          updatedAt: serverTimestamp(),
+          updatedBy: currentMasterUid
+        }, { merge: true });
+        showNotice(`Device ${cleanId} ${lockValue ? 'LOCKED' : 'UNLOCKED'}.`, true);
+        await loadAll();
+      } catch (err) {
+        showNotice('Failed to update device lock: ' + (err.code || err.message));
+      }
+    }
+
+    async function removeDeviceLockDoc(deviceId) {
+      if (!currentMasterUid || !deviceId) return;
+      try {
+        await deleteDoc(doc(db, 'device_locks', deviceId));
+        showNotice(`Removed device ${deviceId} from lock list.`, true);
+        await loadAll();
+      } catch (err) {
+        showNotice('Failed to remove device record: ' + (err.code || err.message));
+      }
+    }
+
+    $('device-lock-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!currentMasterUid) return;
+      const cleanId = $('lock-device-id').value.trim().toLowerCase();
+      const note = $('lock-device-note').value.trim();
+      if (!cleanId) return;
+
+      $('add-lock-btn').disabled = true;
+      try {
+        await setDoc(doc(db, 'device_locks', cleanId), {
+          deviceId: cleanId,
+          note,
+          locked: true,
+          updatedAt: serverTimestamp(),
+          updatedBy: currentMasterUid
+        }, { merge: true });
+        $('device-lock-form').reset();
+        showNotice(`Device ${cleanId} locked successfully.`, true);
+        await loadAll();
+      } catch (err) {
+        showNotice('Failed to lock device: ' + (err.code || err.message));
+      } finally {
+        $('add-lock-btn').disabled = false;
+      }
+    });
 
     async function toggleAgent(uid, wasActive) {
       if (!currentMasterUid) return;
