@@ -5483,7 +5483,7 @@
         if (!auth.currentUser || !/^\d{10}$/.test(profileId)) return Promise.resolve();
         const desired = Number(targetBalance);
         if (!Number.isFinite(desired) || desired < 0) return Promise.reject(new Error('Invalid wallet balance.'));
-        balanceWriteQueue = balanceWriteQueue.then(async () => {
+        balanceWriteQueue = balanceWriteQueue.catch(() => {}).then(async () => {
           const playerRef = doc(db, 'players', profileId);
           await runTransaction(db, async tx => {
             const snap = await tx.get(playerRef);
