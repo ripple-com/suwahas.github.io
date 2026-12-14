@@ -1677,20 +1677,6 @@
 </div>
 </div>
 </div>
-<div class="grid grid-cols-3 gap-2 my-3">
-  <div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-center">
-    <div class="text-[11px] font-bold text-rose-400">LOST</div>
-    <div id="ui-lost" class="text-sm font-black text-rose-300">0.00 LKR</div>
-  </div>
-  <div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-center">
-    <div class="text-[11px] font-bold text-emerald-400">WIN</div>
-    <div id="ui-win" class="text-sm font-black text-emerald-300">0.00 LKR</div>
-  </div>
-  <div class="p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-center">
-    <div class="text-[11px] font-bold text-cyan-400">PROFIT</div>
-    <div id="ui-profit" class="text-sm font-black text-cyan-300">0.00 LKR</div>
-  </div>
-</div>
 <!-- CAR RESING ARENA -->
 <div class="hidden flex-1 flex flex-col space-y-3" id="game-arena-Car Racing">
 <div class="relative flex-1 min-h-[21rem] rounded-2xl bg-[#14151a] border border-amber-400/35 overflow-hidden flex flex-col justify-between p-4 shadow-2xl">
@@ -5379,55 +5365,6 @@
             }
             document.getElementById('aviator-history-modal').classList.remove('hidden');
         }
-        const GAME_STATS_WORKER_URL = "https://smbet-game-stats.sathsaratechnic2006.workers.dev/";
-
-let gameStats = {
-  totalWin: 0,
-  totalLost: 0,
-  profit: 0,
-};
-
-function renderGameStatsUI() {
-  const lostEl = document.getElementById("ui-lost");
-  const winEl = document.getElementById("ui-win");
-  const profitEl = document.getElementById("ui-profit");
-
-  if (lostEl) lostEl.textContent = `${Number(gameStats.totalLost || 0).toFixed(2)} LKR`;
-  if (winEl) winEl.textContent = `${Number(gameStats.totalWin || 0).toFixed(2)} LKR`;
-  if (profitEl) {
-    const p = Number(gameStats.profit || 0);
-    profitEl.textContent = `${p >= 0 ? "+" : ""}${p.toFixed(2)} LKR`;
-  }
-}
-
-async function settleGameRoundViaWorker({ currentBalance, stake, multiplier = 1, won = false }) {
-  const res = await fetch(GAME_STATS_WORKER_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      currentBalance,
-      totalWin: gameStats.totalWin,
-      totalLost: gameStats.totalLost,
-      stake,
-      multiplier,
-      won,
-    }),
-  });
-
-  const data = await res.json();
-  if (!res.ok || !data.ok) {
-    throw new Error(data.error || "Worker calculation failed");
-  }
-
-  gameStats.totalWin = data.totalWin;
-  gameStats.totalLost = data.totalLost;
-  gameStats.profit = data.profit;
-  renderGameStatsUI();
-
-  return data;
-}
-
-renderGameStatsUI();
     </script>
 <div id="security-recaptcha"></div>
 <script type="module">
